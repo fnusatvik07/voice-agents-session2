@@ -56,10 +56,14 @@ def new_call(call_id: str) -> dict:
             "latency_log": [], "interruption_log": [], "node_log": []}
 
 
+STALE_SECS = 300   # a "live" call with no news for 5 minutes was cut off (e.g. the agent restarted mid-call)
+
+
 def apply(event: dict) -> None:
     """Update the in-memory call with one event."""
     call = live.setdefault(event["call_id"], new_call(event["call_id"]))
     kind, ts = event["type"], event["ts"]
+    call["last_event"] = ts
     if kind == "call_started":
         call.update(started=ts, channel=event.get("channel", ""), caller=event.get("caller"))
     elif kind == "call_ended":
@@ -117,6 +121,10 @@ async def receive(event: dict):
 @app.get("/api/state")
 async def state():
     """Everything the page needs when it first opens or reconnects."""
+    now = time.time()
+    for call in live.values():       # close calls that never sent "call_ended", so they don't stay LIVE forever
+        if not call["ended"] and now - call.get("last_event", now) > STALE_SECS:
+            call["ended"] = call["last_event"]
     return {"live": list(live.values()), "past": past_calls()}
 
 

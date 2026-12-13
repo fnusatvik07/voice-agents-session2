@@ -21,7 +21,7 @@ import os
 import time
 
 import httpx
-from pipecat.frames.frames import InterruptionFrame
+from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame, InterruptionFrame
 from pipecat.observers.base_observer import BaseObserver, FramePushed
 
 POST_TIMEOUT_SECS = 0.5   # never wait long for the dashboard
@@ -57,15 +57,27 @@ def publish(call_id: str, type_: str, **data) -> None:
 
 # ---------------------------------------------------------------- 3. watching the pipeline for interruptions
 class InterruptionObserver(BaseObserver):
-    """Reports each time the caller interrupts the bot (an InterruptionFrame flows through the pipeline)."""
+    """Reports each time the caller talks over the bot.
+
+    Pipecat sends an InterruptionFrame at the start of EVERY caller turn (to clear anything waiting), even when
+    the bot is silent. Only the ones that arrive while the bot is speaking are real interruptions, so we track
+    whether the bot is speaking and count only those."""
 
     def __init__(self, call_id: str):
         super().__init__()
         self._call_id = call_id
         self._seen: set[int] = set()
+        self._bot_speaking = False
 
     async def on_push_frame(self, data: FramePushed):
         frame = data.frame
-        if isinstance(frame, InterruptionFrame) and frame.id not in self._seen:
-            self._seen.add(frame.id)  # the same frame is seen at every processor: count it once
-            publish(self._call_id, "interruption")
+        if frame.id in self._seen:            # the same frame is seen at every processor: handle it once
+            return
+        if isinstance(frame, BotStartedSpeakingFrame):
+            self._seen.add(frame.id); self._bot_speaking = True
+        elif isinstance(frame, BotStoppedSpeakingFrame):
+            self._seen.add(frame.id); self._bot_speaking = False
+        elif isinstance(frame, InterruptionFrame):
+            self._seen.add(frame.id)
+            if self._bot_speaking:
+                publish(self._call_id, "interruption")

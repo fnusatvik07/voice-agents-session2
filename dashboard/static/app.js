@@ -308,6 +308,18 @@ function renderLive() {
     return;
   }
   const live = isLive(call);
+  if (!live) {           // between calls: a clean screen, ready for the next caller (old calls live in the Calls tab)
+    $("live-title").textContent = "Conversation"; $("live-sub").textContent = "";
+    setNow("", "Waiting for the next call…", "");
+    const said = call.transcript.length, tools = call.tools.length;
+    chat.innerHTML = `<div class="empty"><div class="big">📞</div><b>Ready for the next call</b>Call ${esc($("phone").textContent)} to start one`
+      + `<p class="try">Last call ${esc(whenLabel(callStart(call)))}: ${said} messages, ${tools} tool calls${call.outcome ? ", " + esc(call.outcome) : ""}. `
+      + `Open it in the <a href="#tab=calls" class="tablink">Calls</a> tab.</p></div>`;
+    chat.querySelector(".tablink").onclick = (e) => { e.preventDefault(); showTab("calls"); };
+    chatMemo = { id: null, count: 0 };
+    renderDelay(null); renderFlow(null); renderInfo(null);
+    return;
+  }
   $("live-title").textContent = live ? "Live conversation" : "Last call";
   $("live-sub").textContent = `${shortId(call.call_id)} · ${whenLabel(callStart(call))}`;
 
