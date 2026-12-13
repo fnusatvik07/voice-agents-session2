@@ -1,0 +1,17 @@
+[project]
+name = "voice-agents-session2"
+version = "0.1.0"
+description = "Voice Agents · Session 2: a real phone agent with Pipecat"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "pipecat-ai[openai,deepgram,assemblyai,cartesia,silero,websocket,webrtc,runner,local-smart-turn-v3]>=1.18",
+    "python-dotenv",
+    "pandas",
+    "matplotlib",
+    "jinja2",
+    "jupyterlab",
+    "ipykernel",
+]
+
+[tool.uv]
+package = false

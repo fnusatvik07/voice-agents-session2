@@ -50,6 +50,30 @@ We **build** it with Pipecat, then **compare** the same agent with the two other
 | Phone calls | Twilio streams the call over a WebSocket | native SIP; buy numbers directly | built in |
 | Best for | learning, flexibility, any provider | phone at scale, multi-party, video | launching fast |
 
+## 📓 Learn Pipecat first: six notebooks
+
+Before building the project, these notebooks teach the Pipecat SDK from zero, every line explained, with live demos you can run and hear.
+
+| # | Notebook | You learn | Keys needed |
+|---|---|---|---|
+| 1 | [Frames and processors](notebooks/1_frames_and_processors.ipynb) | what a frame is, the three kinds, writing your own processor, your first pipeline | none |
+| 2 | [Pipelines and workers](notebooks/2_pipelines_and_workers.ipynb) | `Pipeline`, `PipelineWorker`, `WorkerRunner`; `EndFrame` vs `CancelFrame`; observers; an interruption, seen happening | none |
+| 3 | [Services: listen, think, speak](notebooks/3_services_listen_think_speak.ipynb) | AssemblyAI, OpenAI and Cartesia inside a pipeline; a complete voice turn on a real recording; swapping a service | OpenAI, AssemblyAI, Cartesia |
+| 4 | [Memory, tools and flows](notebooks/4_memory_tools_and_flows.ipynb) | `LLMContext`, tools, the "let me check that…" filler, Pipecat Flows | OpenAI, Cartesia |
+| 5 | [Turn-taking and interruptions](notebooks/5_turn_taking_and_interruptions.ipynb) | VAD and Smart Turn on a real recording, turn strategies, tuning interruptions | none |
+| 6 | [Transports and a complete agent](notebooks/6_transports_and_a_complete_agent.ipynb) | browser and phone transports, Twilio's audio format, [`bots/simple_agent.py`](bots/simple_agent.py) block by block | for running the agent |
+
+```bash
+cd session2
+uv sync                       # install everything (Python 3.11–3.13)
+cp .env.example .env          # then add your keys
+uv run jupyter lab notebooks  # open the notebooks
+
+uv run bots/simple_agent.py   # the complete agent → http://localhost:7860/client
+```
+
+The written companion is [learn/PIPECAT_GUIDE.md](learn/PIPECAT_GUIDE.md).
+
 ## 🗂️ Plan
 
 | Step | Status |
@@ -69,7 +93,8 @@ We **build** it with Pipecat, then **compare** the same agent with the two other
 | Key | For |
 |---|---|
 | `OPENAI_API_KEY` | the LLM |
-| `DEEPGRAM_API_KEY` | listening (free credit on sign-up) |
+| `DEEPGRAM_API_KEY` | listening in the project (free credit on sign-up) |
+| `ASSEMBLYAI_API_KEY` | listening in the notebooks |
 | `CARTESIA_API_KEY` | speaking |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` + one phone number | the phone line |
 | `LIVEKIT_*` (free cloud project) · `VAPI_API_KEY` | the two comparisons |
