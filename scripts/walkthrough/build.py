@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import svg_parts as SP  # noqa: E402
+import cost_tab as CT  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).with_name("call_journey.html")
@@ -267,7 +268,8 @@ def build_panels(s):
         say("We wrote the agent. Pipecat gives us the front door. A phone call passes through several pieces before the AI ever hears a word: the phone network, the internet, the Pipecat runner, then our agent, which talks to AI services in the cloud. Blue is our code, amber is Pipecat's, purple is outside services. Use the tabs above to follow one call from ringing to hanging up.") +
         '<div class="card svwrap ov-svg">' + SP.overview() + '</div>' +
         '<div class="card ov-html"><div class="chain row-a">' + chain1 + '</div><div class="laptop"><span class="ltag">Our laptop</span><div class="chain row-b">' + chain2 + '</div>' + side + '</div></div>' +
-        f'<div class="card pad"><h3 class="h3">Four files. Three are ours.</h3>{files}</div>'))
+        f'<div class="card pad"><h3 class="h3">Four files. Three are ours.</h3>{files}</div>' +
+        '<a class="teaser" href="#cost"><b>What does one call cost?</b><span>About 3 cents a minute</span><i aria-hidden="true">→</i></a>'))
     # --- 1 start
     P.append(panel("start", head("Moment 1 of 9", "We start the program. The door opens. Nobody is inside.", nbchip(6, "§5 run it on a phone")) +
         say("You start the program with one command. Only main() runs: Pipecat's web server begins listening on port 7860 and waits. No agent exists yet. The door is open, but nobody is inside.") +
@@ -417,6 +419,11 @@ def build_panels(s):
         '<div class="drow"><span class="pid">call row on the dashboard</span><span class="pill live">live</span><span class="pill ended">ended</span></div></div></div>'
         '<div class="two">' + s["disc"] + s["finish"] + '</div>'))
 
+    # --- 9 cost
+    P.append(panel("cost", CT.panel_body(
+        head("Extra", "What a call costs", nbchip(6, "§6 series recap")),
+        say("Every call uses four paid services, one for each station on the line: the phone line, listening, thinking and speaking. Each charges in a different way. Move the sliders and pick different services to see what one call costs, and which choice changes the bill the most."))))
+
     # --- 9 cheat
     items = [
         ("Start the program", f"{AGENT}:{L(AGENT, r'^if __name__')}", "main() starts Pipecat's web server."),
@@ -446,6 +453,7 @@ def build_panels(s):
 
 
 CSS = r"""
+@@COSTCSS@@
 @@SVGCSS@@
 :root{--bg:#F4F5F8;--panel:#FFFFFF;--panel2:#F9FAFC;--ink:#14161C;--mute:#566074;--line:#DCE0E8;--listen:#1F7AE0;--think:#3F8C0B;--speak:#E2570E;--tool:#7C3AED;--red:#E11D48;
 --sys:#7C3AED;--data:#1F7AE0;--ctl:#B45309;--code-bg:#FBFBFD;--hot:#FFF4D6;--shadow:0 1px 2px rgba(20,22,28,.06),0 6px 22px rgba(20,22,28,.06);
@@ -690,6 +698,8 @@ transition:box-shadow .35s,transform .35s,border-color .35s,background .35s}
 details{border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:8px 0;background:var(--panel2)}
 summary{cursor:pointer;font-weight:700}
 details p{margin:6px 0 2px;font-size:.92rem}
+.teaser{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0;padding:14px 20px;border-radius:14px;border:2px solid var(--speak);background:color-mix(in srgb,var(--speak) 8%,var(--panel));color:var(--ink);text-decoration:none}
+.teaser b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.15rem}.teaser span{color:var(--mute)}.teaser i{margin-left:auto;font-style:normal;font-weight:800;color:var(--speak);font-size:1.3rem}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;flex-wrap:wrap}
 .foot span{font-size:.78rem;color:var(--mute);flex:1 1 200px;text-align:center}
 @media (prefers-reduced-motion: no-preference){
@@ -884,6 +894,7 @@ $('#themebtn').onclick=function(){var r=document.documentElement,d=r.dataset.the
   $('#b1').onclick=oneWord;$('#b2').onclick=twoWords;
   hooks.interrupt={enter:function(){reset();later(twoWords,900)},replay:function(){reset();later(twoWords,300)}};
 })();
+@@COSTJS@@
 route();
 })();
 """
@@ -893,19 +904,19 @@ def build():
     s = S()
     panels = build_panels(s)
     names = [("overview", "Overview"), ("start", "Start"), ("ring", "Ring"), ("connect", "Connect"), ("build", "Build"),
-             ("greet", "Greet"), ("turn", "One turn"), ("interrupt", "Interrupt"), ("hangup", "Hang up"), ("cheat", "Cheat sheet")]
+             ("greet", "Greet"), ("turn", "One turn"), ("interrupt", "Interrupt"), ("hangup", "Hang up"), ("cost", "Cost"), ("cheat", "Cheat sheet")]
     tabs = "".join(f'<a href="#{n}" data-name="{n}"><b>{i}</b>{lab}</a>' for i, (n, lab) in enumerate(names))
     top = ('<div class="wrap"><div class="top"><div><h1>Call <span>Journey</span></h1>'
            '<p>What happens in the code when someone phones the Acme Electronics AI agent · Pipecat 1.18</p></div>'
            '<button class="theme" id="themebtn" type="button">Light / dark</button></div>'
            f'<nav class="tabs" aria-label="Moments of the call"><div class="tabrow">{tabs}</div></nav>')
     foot = ('<div class="foot"><button class="btn" id="fprev" type="button">Previous moment</button>'
-            '<span>← → move between moments · 0–9 jump · every line number is read from the real files</span>'
+            '<span>← → move between moments · 0–9 jump (→ for the last tab) · every line number is read from the real files</span>'
             '<button class="btn pri" id="fnext" type="button">Next moment</button></div></div>')
     fonts = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
              '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">')
     page = ('<title>Call Journey</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n' + fonts +
-            f'\n<style>{CSS.replace("@@SVGCSS@@", SP.CSS)}</style>\n{top}{panels}{foot}\n<script>{JS}</script>\n')
+            f'\n<style>{CSS.replace("@@SVGCSS@@", SP.CSS).replace("@@COSTCSS@@", CT.CSS)}</style>\n{top}{panels}{foot}\n<script>{JS.replace('@@COSTJS@@', CT.JS)}</script>\n')
     OUT.write_text(page)
     print(f"wrote {OUT}  ({len(page) / 1024:.0f} KB)")
     print("\nsnippet | file | lines | first line")
