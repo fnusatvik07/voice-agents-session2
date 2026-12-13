@@ -12,6 +12,8 @@ make status        # every line should say ok
 make open          # opens the dashboard, the Call Journey page and the deck
 ```
 
+To narrate live in a terminal (colourful frame-by-frame log next to the projected dashboard): `make show` (phone) or `make show-web` (browser). Ctrl+C stops only the agent.
+
 Then call the number yourself once (on the dashboard header) and check it answers.
 
 | What | Where |

@@ -59,9 +59,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # so `store` ca
 from store import db  # noqa: E402
 
 import acme_flow  # noqa: E402
-from dashboard_events import InterruptionObserver, publish  # noqa: E402
+import class_log  # noqa: E402
+from dashboard_events import FrameTapObserver, InterruptionObserver, publish  # noqa: E402
 
 load_dotenv(override=True)  # read the API keys from .env
+if class_log.enabled():
+    class_log.install()     # CLASS_LOG=1 (make show): Pipecat's DEBUG flood off, a narrated log instead
 
 VOICE_ID = "86e30c1d-714b-4074-a1f2-1cb6b552fb49"   # the Cartesia voice
 FILLERS = ["One moment.", "Sure, let me look.", "Let me pull that up.", "Okay, just a sec."]   # said while a lookup runs
@@ -163,12 +166,16 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     #     Only for real lookups (acme_flow.LOOKUP_TOOLS), and a different phrase each time:
     #     the same "let me check that for you" four times in a minute sounds like a robot.
     filler_turn = 0
+    narrator = class_log.for_call(call_id, is_phone, stt, llm, tts)   # None unless CLASS_LOG=1
 
     @llm.event_handler("on_function_calls_started")
     async def on_function_calls_started(service, function_calls):
         nonlocal filler_turn
         if any(call.function_name in acme_flow.LOOKUP_TOOLS for call in function_calls):
-            await tts.queue_frame(TTSSpeakFrame(FILLERS[filler_turn % len(FILLERS)]))
+            filler = FILLERS[filler_turn % len(FILLERS)]
+            if narrator:
+                narrator.filler(filler)
+            await tts.queue_frame(TTSSpeakFrame(filler))
             filler_turn += 1
 
     # 4d. memory and turn-taking. Smart Turn is the default end-of-turn detector.
@@ -197,7 +204,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
         ]
     )
 
-    # 4f. observers feed the dashboard: latency (caller stopped -> bot speaks) and interruptions
+    # 4f. observers feed the dashboard: latency (caller stopped -> bot speaks), interruptions, and every frame hop (Conveyor tab)
     latency = UserBotLatencyObserver()
 
     @latency.event_handler("on_latency_measured")
@@ -207,7 +214,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     worker = PipelineWorker(
         pipeline,
         idle_timeout_secs=runner_args.pipeline_idle_timeout_secs,
-        observers=[latency, InterruptionObserver(call_id)],
+        observers=[latency, InterruptionObserver(call_id), FrameTapObserver(call_id, narrator)],
     )
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
     await runner.add_workers(worker)
@@ -243,20 +250,37 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
             await start_call_recording(twilio_sid)   # only does anything when RECORD_CALLS=1
         await flow.initialize(acme_flow.first_node())
 
-    # 4j. caller leaves -> summarise, save the call, tell the dashboard, stop
-    @transport.event_handler("on_client_disconnected")
-    async def on_client_disconnected(transport, client):
-        logger.info("caller left")
+    # 4j. the call is over -> summarise, save the call, tell the dashboard.
+    #     A call ends in one of two ways, and both must run this (once):
+    #       - the caller hangs up: on_client_disconnected fires, and we stop the pipeline;
+    #       - the bot says goodbye and ends it (wrap_up's end_conversation): the pipeline finishes
+    #         by itself, on_client_disconnected never fires, and runner.run() simply returns.
+    finished = False
+
+    async def finish_call():
+        nonlocal finished
+        if finished:
+            return
+        finished = True
         summary, outcome = await summary_and_outcome(transcript)
         if flow.state.get("transferred"):
             outcome = "transferred"
         ended = datetime.now().isoformat(timespec="seconds")
         db.finish_call(call_id, ended, transcript_text(transcript), summary, outcome)
         publish(call_id, "summary", summary=summary, outcome=outcome)
+        if narrator:
+            narrator.ended(summary, outcome)
         publish(call_id, "call_ended")
+
+    @transport.event_handler("on_client_disconnected")
+    async def on_client_disconnected(transport, client):
+        logger.info("caller left")
+        await finish_call()
         await runner.cancel()
 
     await runner.run()
+    await finish_call()         # the bot ended the call itself: no disconnect event came
+    logger.info("call finished")
 
 
 # ---------------------------------------------------------------- 5. connect a transport, start

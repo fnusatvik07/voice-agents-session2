@@ -4,6 +4,7 @@
 #   make start      bring the whole phone line up in the background (dashboard + agent + ngrok)
 #   make status     what is running, and is every connection green?
 #   make stop       stop everything
+#   make show       class mode: narrated log of the phone agent in THIS terminal (dashboard + ngrok in the background)
 #
 # Background processes write their output to logs/ and their process ids to .run/.
 # Change the public address with:  make start NGROK_HOST=your-name.ngrok-free.dev
@@ -24,7 +25,7 @@ JOURNEY_URL := https://claude.ai/artifact/FDKc2zXLqYGNrmXJg4SsCe
 
 .DEFAULT_GOAL := help
 .PHONY: help setup keys seed dashboard agent phone ngrok start start-web stop status logs test eval \
-        notebooks diagrams journey open
+        show show-web notebooks diagrams journey open
 
 help:  ## show this list
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[1mmake %-11s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -68,6 +69,19 @@ start-web: stop  ## start dashboard + BROWSER agent in the background (no phone,
 	@nohup $(UV) bots/acme_agent.py --port $(AGENT_PORT) > $(LOGS)/agent.log 2>&1 & echo $$! > $(RUN)/agent.pid
 	@echo "starting… (about 10 seconds)"; sleep 10
 	@echo "  talk to it:  http://localhost:$(AGENT_PORT)/client"; echo "  dashboard:   http://localhost:$(DASH_PORT)"
+
+show: stop  ## class mode: dashboard + ngrok in the background, the PHONE agent here with a narrated log
+	@mkdir -p $(LOGS) $(RUN)
+	@DASHBOARD_PORT=$(DASH_PORT) nohup $(UV) dashboard/server.py > $(LOGS)/dashboard.log 2>&1 & echo $$! > $(RUN)/dashboard.pid
+	@nohup ngrok http --url=$(NGROK_HOST) $(AGENT_PORT) --log=stdout > $(LOGS)/ngrok.log 2>&1 & echo $$! > $(RUN)/ngrok.pid
+	@sleep 3; echo "dashboard http://localhost:$(DASH_PORT) and ngrok are running in the background. Ctrl+C stops only the agent."
+	CLASS_LOG=1 RECORD_CALLS=$(RECORD) $(UV) bots/acme_agent.py -t twilio -x $(NGROK_HOST) --port $(AGENT_PORT)
+
+show-web: stop  ## class mode for the BROWSER agent (no ngrok): narrated log here, dashboard in the background
+	@mkdir -p $(LOGS) $(RUN)
+	@DASHBOARD_PORT=$(DASH_PORT) nohup $(UV) dashboard/server.py > $(LOGS)/dashboard.log 2>&1 & echo $$! > $(RUN)/dashboard.pid
+	@sleep 3; echo "dashboard http://localhost:$(DASH_PORT)   talk to it: http://localhost:$(AGENT_PORT)/client"
+	CLASS_LOG=1 $(UV) bots/acme_agent.py --port $(AGENT_PORT)
 
 stop:  ## stop everything started by make (and any leftover agent/dashboard/ngrok)
 	@for p in $(RUN)/*.pid; do [ -f "$$p" ] && kill $$(cat "$$p") 2>/dev/null; rm -f "$$p"; done; true

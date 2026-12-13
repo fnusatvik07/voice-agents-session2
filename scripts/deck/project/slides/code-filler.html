@@ -4,21 +4,24 @@
 <p class="file">📄 <b>bots/acme_agent.py</b></p>
 <div class="codewrap">
 <div class="codebox">
-<div class="ln on"><span class="no">66</span><span class="tx">FILLER = <span class="st">&quot;Let me check that <span class="kw">for</span> you.&quot;</span></span><span class="mk">1</span></div>
+<div class="ln on"><span class="no">70</span><span class="tx">FILLERS = [<span class="st">&quot;One moment.&quot;</span>, <span class="st">&quot;Sure, let me look.&quot;</span>, <span class="st">&quot;Let me pull that up.&quot;</span>, <span class="st">&quot;Okay, just a sec.&quot;</span>]</span><span class="mk">1</span></div>
 <div class="gap">⋮</div>
-<div class="ln on"><span class="no">142</span><span class="tx">    @llm.event_handler(<span class="st">&quot;on_function_calls_started&quot;</span>)</span><span class="mk">2</span></div>
-<div class="ln"><span class="no">143</span><span class="tx">    <span class="kw">async def</span> on_function_calls_started(service, function_calls):</span></div>
-<div class="ln on"><span class="no">144</span><span class="tx">        <span class="kw">if</span> <span class="kw">any</span>(call.function_name <span class="kw">in</span> acme_flow.LOOKUP_TOOLS <span class="kw">for</span> call <span class="kw">in</span> function_calls):</span><span class="mk">3</span></div>
-<div class="ln on"><span class="no">145</span><span class="tx">            <span class="kw">await</span> tts.queue_frame(TTSSpeakFrame(FILLER))</span><span class="mk">4</span></div>
+<div class="ln on"><span class="no">171</span><span class="tx">    @llm.event_handler(<span class="st">&quot;on_function_calls_started&quot;</span>)</span><span class="mk">2</span></div>
+<div class="ln"><span class="no">172</span><span class="tx">    <span class="kw">async def</span> on_function_calls_started(service, function_calls):</span></div>
+<div class="gap">⋮</div>
+<div class="ln on"><span class="no">174</span><span class="tx">        <span class="kw">if</span> <span class="kw">any</span>(call.function_name <span class="kw">in</span> acme_flow.LOOKUP_TOOLS <span class="kw">for</span> call <span class="kw">in</span> function_calls):</span><span class="mk">3</span></div>
+<div class="ln on"><span class="no">175</span><span class="tx">            filler = FILLERS[filler_turn % len(FILLERS)]</span><span class="mk">4</span></div>
+<div class="gap">⋮</div>
+<div class="ln"><span class="no">178</span><span class="tx">            <span class="kw">await</span> tts.queue_frame(TTSSpeakFrame(filler))</span></div>
 </div>
 <div class="callouts">
-<div class="callout"><span class="mk">1</span><p>The sentence the caller hears.</p></div>
+<div class="callout"><span class="mk">1</span><p>Short, natural phrases: a different one each time.</p></div>
 <div class="callout"><span class="mk">2</span><p>Fires <b>once</b> when the AI picks its tools.</p></div>
-<div class="callout"><span class="mk">3</span><p>Only <b>lookup</b> tools. Not goodbye or transfer.</p></div>
+<div class="callout"><span class="mk">3</span><p>Only real <b>lookups</b>: orders, stock, customers.</p></div>
 <div class="callout"><span class="mk">4</span><p>Speak it now, while the tool runs.</p></div>
 
 </div>
 </div>
-<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>47</p></div>
-<aside>This is the fix from the first phone call. The event fires once per batch of tool calls, so the caller hears the filler once. And only for lookups: caller is done and transfer to human are not lookups, so they stay silent. queue frame sends a TTSSpeakFrame straight to the speaking stage. On screen the trailing comment of the first line is left out to fit.</aside>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>49</p></div>
+<aside>This is the fix from the real phone calls. The same Let me check that for you four times a minute sounded like a robot, so now it rotates short phrases like One moment, and it only plays for real lookups: an order, stock, a customer. A person would not say it before reciting the return policy or confirming a return. The event fires once per batch of tool calls. queue frame sends a TTSSpeakFrame straight to the speaking stage. On screen the trailing comment of the first line is left out to fit.</aside>
 </section>

@@ -14,10 +14,12 @@
  "title": "Voice Agents Cohort · Session 2",
  "order": [
   "cover",
+  "v-intro",
   "agenda",
   "build",
   "how",
   "why-div",
+  "v-belt",
   "jobs",
   "v-why",
   "flow",

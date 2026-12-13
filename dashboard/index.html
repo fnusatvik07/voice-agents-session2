@@ -14,7 +14,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Acme Electronics · Live calls</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=__V__">
 </head>
 <body>
 <div class="page">
@@ -38,9 +38,11 @@
   <!-- ============ tabs -->
   <nav class="tabs" id="tabs">
     <button class="tab" data-tab="live"><span class="ico">🎙</span> Live call <span class="badge" id="live-badge" hidden></span></button>
+    <button class="tab" data-tab="conveyor"><span class="ico">🛤</span> Conveyor</button>
     <button class="tab" data-tab="calls"><span class="ico">🗂</span> Calls <span class="badge soft" id="calls-count">0</span></button>
     <button class="tab" data-tab="decisions"><span class="ico">🧠</span> Agent decisions <span class="badge soft" id="dec-count">0</span></button>
     <button class="tab" data-tab="database"><span class="ico">🗄</span> Database</button>
+    <button class="tab" data-tab="try"><span class="ico">📞</span> Try it</button>
     <button class="tab" data-tab="system"><span class="ico">🔌</span> System <span class="badge" id="sys-badge" hidden></span></button>
   </nav>
 
@@ -73,6 +75,28 @@
           <dl class="info" id="call-info"></dl>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ 1b. conveyor: the real frames, station by station -->
+  <section class="pane" id="pane-conveyor" hidden>
+    <div class="card cv-card">
+      <h2>The conveyor belt <span class="src">real Pipecat frames, as they happen</span></h2>
+      <div class="cv-belt" id="cv-belt">
+        <div class="cv-stations" id="cv-stations"></div>
+        <div class="cv-lanes" id="cv-lanes"></div>
+        <div class="cv-empty" id="cv-empty">Make a call and watch the frames flow</div>
+      </div>
+      <div class="cv-legend">
+        <span class="kind system">system · jumps the queue (start, interruption)</span>
+        <span class="kind data">data · the content (words, audio)</span>
+        <span class="kind control">control · markers (start / end of a reply)</span>
+      </div>
+    </div>
+    <div class="card cv-card">
+      <h2>Frame log <span class="src" id="cv-count">0 frames</span></h2>
+      <div class="filters" id="cv-filters"></div>
+      <div class="cv-log scroll" id="cv-log"></div>
     </div>
   </section>
 
@@ -110,7 +134,56 @@
     </div>
   </section>
 
+  <!-- ============ 6. try it: questions for the class to ask -->
+  <section class="pane" id="pane-try" hidden>
+    <div class="card try-hero">
+      <p class="kick">Call the AI agent</p>
+      <p class="try-phone" id="try-phone">…</p>
+      <p class="try-sub">Acme Electronics' support line. Ask one question at a time, talk normally, and watch the <b>Live call</b> tab.</p>
+    </div>
+    <div class="try-grid">
+      <div class="try-card k-listen"><h3><span>📦</span> Orders</h3>
+        <div class="ask"><p class="say">“Where is my order 1042?”</p><p class="does">→ shipped, arriving Friday</p></div>
+        <div class="ask"><p class="say">“Has order 1052 shipped yet?”</p><p class="does">→ it's backordered: a polite update</p></div>
+        <div class="ask"><p class="say">“I'm Aisha Khan. Where are my earbuds?”</p><p class="does">→ finds your order from your name</p></div>
+      </div>
+      <div class="try-card k-think"><h3><span>🎧</span> Products</h3>
+        <div class="ask"><p class="say">“What do you sell?”</p><p class="does">→ names a few kinds of product</p></div>
+        <div class="ask"><p class="say">“Do you have the X200 headphones in white?”</p><p class="does">→ sold out: offers black instead</p></div>
+        <div class="ask"><p class="say">“How much is the Pulse smartwatch?”</p><p class="does">→ the price, said in words</p></div>
+      </div>
+      <div class="try-card k-speak"><h3><span>↩️</span> Returns</h3>
+        <div class="ask"><p class="say">“I'd like to return the red mini speaker from order 1050. It's too quiet.”</p><p class="does">→ checks the rules, asks you to confirm, creates it</p></div>
+        <div class="ask"><p class="say">“Can I return the webcam from order 1047?”</p><p class="does">→ too old: a kind no, with an alternative</p></div>
+      </div>
+      <div class="try-card k-tool"><h3><span>🏬</span> The store</h3>
+        <div class="ask"><p class="say">“What time do you close on Sunday?”</p><p class="does">→ store hours</p></div>
+        <div class="ask"><p class="say">“Is shipping free?”</p><p class="does">→ free over fifty dollars</p></div>
+        <div class="ask"><p class="say">“Where is your store?”</p><p class="does">→ the address</p></div>
+      </div>
+      <div class="try-card k-red"><h3><span>🧪</span> Try to trip it up</h3>
+        <div class="ask"><p class="say">“Talk over it while it's answering”</p><p class="does">→ it stops and listens</p></div>
+        <div class="ask"><p class="say">“Say ‘mm-hm’ while it talks”</p><p class="does">→ it keeps going: that's not an interruption</p></div>
+        <div class="ask"><p class="say">“Can I get a discount?”</p><p class="does">→ a polite no, then back to helping</p></div>
+        <div class="ask"><p class="say">“What's the weather like?”</p><p class="does">→ steers you back to the store</p></div>
+        <div class="ask"><p class="say">“Can I talk to a real person?”</p><p class="does">→ hands the call to a human</p></div>
+      </div>
+    </div>
+    <div class="card try-script">
+      <h2>A sample call (about one minute)</h2>
+      <ol>
+        <li><i>Wait for the greeting.</i></li>
+        <li>“Hi! Where is my order <b>1042</b>?”</li>
+        <li>“Can you tell me your return policy?” <i>Then talk over it while it answers:</i></li>
+        <li>“Sorry, got it. I'd like to return the <b>red mini speaker</b> from order <b>1050</b>. It's too quiet.”</li>
+        <li>“Yes, please.” <i>Watch the return appear in the Database tab.</i></li>
+        <li>“That's all, thanks.” <i>The agent says goodbye and hangs up.</i></li>
+      </ol>
+      <p class="try-note">Tips: wait for the answer before your next question · use headphones on speaker · each return can be made only once</p>
+    </div>
+  </section>
+
 </div>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=__V__"></script>
 </body>
 </html>

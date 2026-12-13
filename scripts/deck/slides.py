@@ -135,6 +135,12 @@ add("cover", "bleed", f'''<img class="bg" src="{img("cover")}" alt="A glowing st
 </div>''',
 "Welcome back. Today you will build up, idea by idea, what a real voice agent needs: small pieces of data called frames, a pipeline they flow through, and a way to know when a caller has finished talking. At the end of the session you will phone a real agent from your own mobile. The colours are the same as before: blue means listening, green means thinking, orange means speaking.")
 
+video_slide("v-intro", "Watch first", "This call is answered by an AI", "session2_intro",
+  "A real phone call to the Acme Electronics agent, with the live dashboard and captions: an order lookup, an interruption, and a return created in the database.",
+  ["A real phone call to a real number: nobody on our side picks up.", "Watch the dashboard: the words, the tool calls, the interruption.", "A return is created live in the store's database."],
+  "By the end of today, you will have built this agent.",
+  "Two minutes. Play it with sound. This is a real call to the class number, recorded from the dashboard. Do not explain anything yet: just let them see what we are going to build. Then go to the agenda.", "speak")
+
 add("agenda", "", f'''{kicker("Today · 90 minutes")}
 <h2>Four blocks. One agent you can call.</h2>
 <div class="cards four">
@@ -168,6 +174,12 @@ add("how", "", f'''{kicker("How we learn each idea")}
 divider("why-div", 1, "Why frames and pipelines", "A phone call is a stream, not a question and an answer.", "headset",
         "A glowing headset floating in dark space.",
         "We start with a problem, not a library. Why is Pipecat built the way it is? Because of what goes wrong when you build a voice agent the simplest way.")
+
+video_slide("v-belt", P1, "How a voice agent works: the conveyor belt", "session2_conveyor_belt",
+  "A five-minute animated explainer: a voice agent as a conveyor belt with stations (Ear, Listener, Turn judge, Thinker, Speaker, Mouth, Notebook), small pieces of voice riding the belt, an interruption sweeping the belt clear, turn-taking, wake words and tools.",
+  ["The slow way: one big box carried room to room, so silence.", "The belt: tiny pieces, every station works at once.", "Alarms (interruptions) skip the queue and clear the belt."],
+  "Frames ride a pipeline through processors. Today we build the belt with Pipecat.",
+  "Five and a half minutes: the whole session in one story. Play it before any code. Afterwards, ask: what is a frame? (a small piece on the belt) what is a processor? (a station) why can the bot be interrupted? (small pieces always leave a place to cut). Then go through the notebooks.", "listen")
 
 dia_slide("jobs", P1, "A voice agent does three jobs", "voice_agent_jobs",
           "Diagram: audio in, listen turns it into words, think writes a reply, speak turns it into audio out.",
@@ -449,13 +461,14 @@ code_slide("code-tool", "think", P8 + " · Tools", "A tool: <code>order_status</
   "The docstring and the type hints become the tool description the AI reads, so the docstring really is the prompt. The tool calls one function in db.py. If the order does not exist, it returns an error plus a what to say hint, so the bot sounds helpful and not stuck. The decorator @tracked above the function times every tool and sends it to the dashboard. Every tool returns a result and the next node, and None means stay where you are.")
 
 code_slide("code-filler", "speak", P8 + " · Filler", "The filler, only for lookups", "bots/acme_agent.py",
-  [("FILLER = \"Let me check that for you.\"", 1), ("@llm.event_handler(\"on_function_calls_started\")", 2),
+  [("FILLERS = [", 1), ("@llm.event_handler(\"on_function_calls_started\")", 2),
    "async def on_function_calls_started(service, function_calls):",
-   ("if any(call.function_name in acme_flow.LOOKUP_TOOLS", 3), ("await tts.queue_frame(TTSSpeakFrame(FILLER))", 4)],
-  ["The sentence the caller hears.", "Fires <b>once</b> when the AI picks its tools.",
-   "Only <b>lookup</b> tools. Not goodbye or transfer.", "Speak it now, while the tool runs."],
+   ("if any(call.function_name in acme_flow.LOOKUP_TOOLS", 3), ("filler = FILLERS[filler_turn % len(FILLERS)]", 4),
+   "await tts.queue_frame(TTSSpeakFrame(filler))"],
+  ["Short, natural phrases: a different one each time.", "Fires <b>once</b> when the AI picks its tools.",
+   "Only real <b>lookups</b>: orders, stock, customers.", "Speak it now, while the tool runs."],
   "", "",
-  "This is the fix from the first phone call. The event fires once per batch of tool calls, so the caller hears the filler once. And only for lookups: caller is done and transfer to human are not lookups, so they stay silent. queue frame sends a TTSSpeakFrame straight to the speaking stage. On screen the trailing comment of the first line is left out to fit.", bare=True)
+  "This is the fix from the real phone calls. The same Let me check that for you four times a minute sounded like a robot, so now it rotates short phrases like One moment, and it only plays for real lookups: an order, stock, a customer. A person would not say it before reciting the return policy or confirming a return. The event fires once per batch of tool calls. queue frame sends a TTSSpeakFrame straight to the speaking stage. On screen the trailing comment of the first line is left out to fit.", bare=True)
 
 code_slide("code-pipe", "", P8 + " · Pipeline", "The whole agent in one list", "bots/acme_agent.py",
   ["pipeline = Pipeline(", ("transport.input(),", 1), "stt,", "user_aggregator,", ("llm,", 2), "tts,",

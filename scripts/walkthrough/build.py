@@ -146,7 +146,7 @@ def S():
     s["in"] = snippet("in", seg(AGENT, r"^\s+transport\.input\(\),"), block="4e")
     s["out"] = snippet("out", seg(AGENT, r"^\s+transport\.output\(\),"), block="4e")
     s["vad"] = snippet("vad", seg(AGENT, r"vad_analyzer=SileroVADAnalyzer", 2, before=1), block="4d")
-    s["stt"] = snippet("stt", seg(AGENT, r"^def make_stt"), seg(AGENT, r"return AssemblyAISTTService"), block="2")
+    s["stt"] = snippet("stt", seg(AGENT, r"^def make_stt"), seg(AGENT, r"return DeepgramSTTService"), block="2")
     s["smart"] = snippet("smart", seg(AGENT, r"# 4d\.", 2), seg(AGENT, r"context = LLMContext\(\)"), block="4d")
     s["g_user"] = snippet("g_user", seg(AGENT, r"# 4g\.", 1), seg(AGENT, r'@user_aggregator\.event_handler', 5), block="4g")
     s["g_asst"] = snippet("g_asst", seg(AGENT, r'@assistant_aggregator\.event_handler', 5), block="4g")
@@ -216,7 +216,7 @@ STAGES = [("in", "transport.input()", "voice in", "x"), ("stt", "stt", "LISTEN",
 
 def pipe(big=False, ident=""):
     cells = ['<div class="cloudlab">AI services (cloud)</div>']
-    for sid, name, sub in (("stt", "AssemblyAI", "speech to text"), ("llm", "OpenAI", "language model"), ("tts", "Cartesia", "text to speech")):
+    for sid, name, sub in (("stt", "Deepgram", "speech to text"), ("llm", "OpenAI", "language model"), ("tts", "Cartesia", "text to speech")):
         cells.append(f'<div class="cloud c-{sid}" style="--i:{len(cells) + 6}"><b>{name}</b><small>{sub}</small></div><div class="cx c-{sid}"></div>')
     for i, (sid, name, role, kind) in enumerate(STAGES):
         nxt = " nx" if i < 6 else ""
@@ -331,7 +331,7 @@ def build_panels(s):
              txt="A small model called VAD, inside the user aggregator, hears speech. System frames rush ahead, so everyone knows right away.",
              code=s["vad"]),
         dict(t="Speech becomes words", a="stt", path="stt>uagg", chips=[("InterimTranscriptionFrame", "data"), ("TranscriptionFrame", "data")], fx="type",
-             txt="Speech-to-text (AssemblyAI here; Deepgram if its key is set) turns the audio into text. First a rough guess that keeps changing, then the final sentence.",
+             txt="Speech-to-text (Deepgram; AssemblyAI if there is no Deepgram key) turns the audio into text. First a rough guess that keeps changing, then the final sentence.",
              code=s["stt"]),
         dict(t="Has the caller finished?", a="uagg", path="uagg>llm", chips=[("VADUserStoppedSpeakingFrame", "sys"), ("UserStoppedSpeakingFrame", "sys")],
              txt="Silence comes back. VAD says quiet; then Smart Turn, a small AI model, judges: really finished, or just a pause? It says finished.",

@@ -7,7 +7,7 @@
 //   4. loading data     the server's JSON endpoints + the Refresh button
 //   5. live events      WebSocket -> update the calls -> redraw
 //   6. building blocks  HTML for tool cards, key/value rows, the call timeline
-//   7. the five tabs    one render function each
+//   7. the tabs         one render function each (7f is the live Conveyor tab)
 //   8. start-up
 
 "use strict";
@@ -64,7 +64,7 @@ function setTheme(name) {
 setTheme((location.hash.match(/theme=(light|dark)/) || [])[1] || store.get("theme") || "light");   // #theme=dark is handy for screenshots
 $("theme").onclick = () => setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
 
-const TABS = ["live", "calls", "decisions", "database", "system"];
+const TABS = ["live", "conveyor", "calls", "decisions", "database", "try", "system"];
 
 function showTab(name, remember = true) {
   if (!TABS.includes(name)) name = "live";
@@ -101,9 +101,16 @@ async function loadState() {
   renderAll();
 }
 
+/** "+12295682932" -> "+1 (229) 568-2932", easier to read off a projector. */
+function prettyPhone(n) {
+  const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(n || "");
+  return m ? `+1 (${m[1]}) ${m[2]}-${m[3]}` : n;
+}
+
 async function loadInfo() {
   const info = await getJSON("/api/info");
   $("phone").textContent = info.phone_number || "(set TWILIO_PHONE_NUMBER)";
+  $("try-phone").textContent = prettyPhone(info.phone_number) || "(set TWILIO_PHONE_NUMBER)";
 }
 
 async function loadTables() {
@@ -180,6 +187,7 @@ function updateMood(ev) {
 }
 
 function onEvent(ev) {
+  if (ev.type === "frames") { conveyorIngest(ev); return; }   // frame hops only feed the Conveyor tab: no call record
   eventsSeen++;
   applyEvent(ev);
   updateMood(ev);
@@ -482,6 +490,167 @@ function renderSystem() {
   sum.textContent = bad ? `${bad} problem${bad > 1 ? "s" : ""}` : warn ? `${warn} to check` : `All ${checks.length} checks OK`;
   $("sys-list").innerHTML = checks.map((c) => `<div class="sys-row ${c.status}"><span class="dot"></span><span class="lab">${esc(c.label)}</span><span class="det">${esc(c.detail)}</span><span class="chk">checked ${when}</span></div>`).join("");
 }
+
+// ---------------------------------------------------------------- 7f. Conveyor tab: the real frames, station by station
+// The agent sends batches of hops {frame, kind, src, dst, dir, text, t} (and audio counts {count}) about 7 times a second.
+// Each hop becomes a chip that slides from one station to the next; every hop also becomes a row in the frame log.
+const STATIONS = [
+  ["ear", "Ear", "input"], ["listener", "Listener", "STT"], ["turn", "Turn judge", "user_agg"], ["thinker", "Thinker", "LLM"],
+  ["speaker", "Speaker", "TTS"], ["mouth", "Mouth", "output"], ["notebook", "Notebook", "assistant_agg"],
+];
+const STATION_LABEL = Object.fromEntries(STATIONS.map(([id, label]) => [id, label]));
+const MAX_CHIPS = 40;            // more than this at once and the browser stutters: extras are logged but not drawn
+const MAX_LOG_ROWS = 200;
+const SLIDE_MS = 800;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cv = { call: null, rows: [], chips: 0, lane: { down: 0, up: 0 }, paused: false, held: [], kind: "all", audio: false,
+             rates: new Map(), lastT: 0, total: 0, redrawQueued: false };
+
+/** "Transcription" from "TranscriptionFrame": chips are small, so the word "Frame" goes. */
+const shortFrame = (name) => name.replace(/Frame$/, "").replace(/^Interruption$/, "Interruption");
+
+/** Station centres as a fraction of the belt width (seven equal columns). */
+const stationX = (id) => (STATIONS.findIndex((s) => s[0] === id) + 0.5) / STATIONS.length;
+
+function buildBelt() {
+  $("cv-stations").innerHTML = STATIONS.map(([id, label, sub]) => `<div class="cv-station" id="cv-st-${id}"><b>${label}</b><span>${sub}</span></div>`).join("");
+  $("cv-lanes").innerHTML = `<div class="cv-lane down"><i>downstream →</i></div><div class="cv-lane up"><i>← upstream</i></div>`;
+  $("cv-filters").innerHTML = ["all", "system", "data", "control"].map((k) => `<button class="chip" data-kind="${k}">${k}</button>`).join("")
+    + `<button class="chip" id="cv-audio">Show audio</button><button class="chip" id="cv-pause">Pause</button><button class="chip" id="cv-clear">Clear</button>`;
+  document.querySelectorAll("#cv-filters [data-kind]").forEach((el) => (el.onclick = () => { cv.kind = el.dataset.kind; drawFilters(); drawLog(); }));
+  $("cv-audio").onclick = () => { cv.audio = !cv.audio; drawFilters(); drawLog(); };
+  $("cv-pause").onclick = togglePause;
+  $("cv-clear").onclick = clearConveyor;
+  drawFilters();
+}
+
+function drawFilters() {
+  document.querySelectorAll("#cv-filters [data-kind]").forEach((el) => el.classList.toggle("on", el.dataset.kind === cv.kind));
+  $("cv-audio").classList.toggle("on", cv.audio);
+  $("cv-pause").classList.toggle("on", cv.paused);
+  $("cv-pause").textContent = cv.paused ? "Resume" : "Pause";
+}
+
+function togglePause() {
+  cv.paused = !cv.paused;
+  if (!cv.paused) { cv.held.forEach(addRow); cv.held = []; }   // what happened while frozen joins the log (no chips: they would be stale)
+  drawFilters(); drawLog();
+}
+
+function clearConveyor() {
+  cv.rows = []; cv.held = []; cv.total = 0;
+  $("cv-lanes").querySelectorAll(".cv-chip, .cv-rate").forEach((el) => el.remove());
+  cv.chips = 0; cv.rates.clear();
+  drawLog();
+}
+
+/** A batch arrived from the agent. */
+function conveyorIngest(ev) {
+  if (cv.call !== ev.call_id) { cv.call = ev.call_id; clearConveyor(); }   // a new call starts with a clean belt
+  const items = ev.items || [], base = items.find((i) => i.t != null)?.t ?? 0;
+  items.forEach((item) => {
+    if (item.t != null) cv.lastT = item.t;
+    const row = { ...item, t: item.t ?? cv.lastT };
+    if (cv.paused) { if (cv.held.length < 1000) cv.held.push(row); return; }
+    addRow(row);
+    if (item.count != null) return countAudio(item);
+    if (activeTab === "conveyor") setTimeout(() => spawnChip(row), Math.min(350, (item.t - base) || 0));   // keep the hops' real spacing
+  });
+  drawLog();
+}
+
+// -- the belt
+function spawnChip(hop) {
+  const lanes = $("cv-lanes"), width = lanes.clientWidth;
+  glow(hop.src, hop.kind); setTimeout(() => glow(hop.dst, hop.kind), reduceMotion ? 0 : SLIDE_MS);
+  if (hop.frame === "InterruptionFrame") sweep();
+  if (cv.chips >= MAX_CHIPS) return;
+  const dir = hop.dir === "up" ? "up" : "down";
+  const row = cv.lane[dir]++ % 3;                          // three rows per lane so chips sent together do not overlap
+  const chip = document.createElement("div");
+  chip.className = `cv-chip ${hop.kind} ${dir}`;
+  chip.style.top = `${(dir === "down" ? 4 : 110) + row * 30}px`;
+  chip.textContent = chipLabel(hop);
+  const from = stationX(hop.src) * width, to = stationX(hop.dst) * width;
+  chip.style.transform = `translateX(${reduceMotion ? to : from}px)`;
+  lanes.appendChild(chip); cv.chips++;
+  if (!reduceMotion) requestAnimationFrame(() => requestAnimationFrame(() => {
+    chip.style.transitionDuration = `${SLIDE_MS}ms`; chip.style.transform = `translateX(${to}px)`;
+  }));
+  setTimeout(() => { chip.classList.add("gone"); setTimeout(() => { chip.remove(); cv.chips--; }, 400); }, reduceMotion ? 1200 : SLIDE_MS + 350);
+}
+
+/** Short on purpose: neighbouring stations are only ~210 px apart. */
+const chipLabel = (hop) => {
+  const name = shortFrame(hop.frame), text = hop.text || "";
+  return (name.length > 18 ? name.slice(0, 17) + "…" : name) + (text ? ` '${text.length > 11 ? text.slice(0, 10) + "…" : text}'` : "");
+};
+
+function glow(id, kind) {
+  const el = $("cv-st-" + id);
+  if (!el) return;
+  el.dataset.kind = kind; el.classList.remove("glow"); void el.offsetWidth; el.classList.add("glow");
+}
+
+/** The course video's moment: an interruption wipes whatever is on the belt. */
+function sweep() {
+  $("cv-belt").classList.remove("flash"); void $("cv-belt").offsetWidth; $("cv-belt").classList.add("flash");
+  $("cv-lanes").querySelectorAll(".cv-chip").forEach((c) => c.classList.add("sweep"));
+}
+
+/** Audio is never drawn frame by frame: count it, and show "N/s" between the two stations. */
+function countAudio(item) {
+  const key = `${item.src}>${item.dst}`;
+  const r = cv.rates.get(key) || { n: 0, shown: 0, el: null, last: 0 };
+  r.n += item.count; r.last = Date.now(); cv.rates.set(key, r);
+}
+
+function updateRates() {
+  cv.rates.forEach((r, key) => {
+    const [src, dst] = key.split(">");
+    const idle = Date.now() - r.last > 1500;
+    if (!r.el && !idle) {
+      r.el = document.createElement("div"); r.el.className = "cv-rate";
+      r.el.style.left = `${((stationX(src) + stationX(dst)) / 2) * 100}%`;
+      $("cv-lanes").appendChild(r.el);
+    }
+    if (r.el) {
+      r.el.hidden = idle;
+      r.el.textContent = `${src === "speaker" || src === "mouth" ? "🔊" : "🎙"} audio ×${r.n}/s`;
+      if (r.n) { r.el.classList.remove("pulse"); void r.el.offsetWidth; r.el.classList.add("pulse"); }
+    }
+    r.n = 0;
+  });
+}
+
+// -- the log
+function addRow(row) {
+  cv.total++;
+  cv.rows.unshift(row);
+  if (cv.rows.length > MAX_LOG_ROWS * 4) cv.rows.length = MAX_LOG_ROWS * 4;   // the filter shows at most 200 of these
+}
+
+function drawLog() {
+  if (cv.redrawQueued) return;
+  cv.redrawQueued = true;
+  requestAnimationFrame(() => {
+    cv.redrawQueued = false;
+    const shown = cv.rows.filter((r) => (cv.kind === "all" || r.kind === cv.kind) && (cv.audio || r.count == null)).slice(0, MAX_LOG_ROWS);
+    $("cv-log").innerHTML = shown.map(logRowHtml).join("") || `<div class="none">No frames yet.</div>`;
+    $("cv-count").textContent = `${cv.total} frames${cv.paused ? " · paused" : ""}`;
+    $("cv-empty").hidden = cv.total > 0;
+  });
+}
+
+function logRowHtml(r) {
+  const name = r.count != null ? `${esc(r.frame)} <em>×${r.count}</em>` : esc(r.frame);
+  const text = r.text ? `<span class="tx">${esc(r.text)}</span>` : "";
+  return `<div class="cv-row"><span class="t">+${(r.t / 1000).toFixed(2)}s</span><span class="k ${r.kind}">${r.kind}</span>`
+    + `<span class="f">${name}</span><span class="r">${STATION_LABEL[r.src]} → ${STATION_LABEL[r.dst]}${r.dir === "up" ? " ↑" : ""}</span>${text}</div>`;
+}
+
+buildBelt();
+setInterval(updateRates, 1000);
 
 // ---------------------------------------------------------------- 8. start-up
 function renderHeader() {

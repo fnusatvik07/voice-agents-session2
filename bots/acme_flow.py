@@ -234,8 +234,8 @@ async def redirect_call_to_human(action: dict, flow_manager: FlowManager):
 
 
 # ---------------------------------------------------------------- 7. the nodes
-LOOKUP_TOOLS = {"order_status", "check_stock", "identify_caller"}
-"""Tools that feel like "looking something up" to a caller (an order, stock, their account). Only these get a
+LOOKUP_TOOLS = {"order_status", "check_stock", "identify_caller", "list_products"}
+"""Tools that feel like "looking something up" to a caller (an order, stock, their account, the product list). Only these get a
 short filler line (see bots/acme_agent.py, block 4c). A person answering the phone would not say "let me check"
 before reciting the return policy or confirming a return they just agreed to, so those tools get no filler."""
 

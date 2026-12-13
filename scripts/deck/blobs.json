@@ -15,7 +15,9 @@
   "s2v13_smart_turn": "/_blob/3f81f55a60845f9c43908b728acc0f86",
   "s2v14_barge_in": "/_blob/573c752ecc8222a44870dfd2d27fa196",
   "s2v15_transports": "/_blob/c728d9c42f3f47f2e490cba8b58c0557",
-  "s2v16_phone_call_path": "/_blob/7eb2c3d0987f62635806502b9fba1920"
+  "s2v16_phone_call_path": "/_blob/7eb2c3d0987f62635806502b9fba1920",
+  "session2_intro": "/_blob/48459c56f0ce28349b63cf7bf2b7bd21",
+  "session2_conveyor_belt": "/_blob/29e9a68f3b336077f349d0d7927feda8"
  },
  "post": {
   "s2v01_why_frames": "/_blob/602f45fdbe89d0477d97e640613f4961",
@@ -33,7 +35,9 @@
   "s2v13_smart_turn": "/_blob/55a8478ac78579595e4fd008859001dd",
   "s2v14_barge_in": "/_blob/ccba170953c0fddd32ac3614425b97fd",
   "s2v15_transports": "/_blob/157c54fe85c8aa5701277cbcfbc90e53",
-  "s2v16_phone_call_path": "/_blob/98590c31963beff0c86960e5177ac7e5"
+  "s2v16_phone_call_path": "/_blob/98590c31963beff0c86960e5177ac7e5",
+  "session2_intro": "/_blob/490e33c68d78fae4044b579e35338061",
+  "session2_conveyor_belt": "/_blob/814621088b1ffe3f86e4727eb11090fd"
  },
  "dia": {
   "downstream_upstream": "/_blob/891ffe8fc771486f3d657e1d651e48d6",

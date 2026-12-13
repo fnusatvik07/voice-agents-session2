@@ -134,7 +134,7 @@ def overview():
     s.text(1471, 430, "events", "tl", "start", 20)
     # --- cloud services
     s.zone(840, 14, 740, 104, "AI services (cloud)", "ext", 21)
-    for k, (n, sub) in enumerate([("AssemblyAI", "speech to text"), ("OpenAI", "language model"), ("Cartesia", "text to speech")]):
+    for k, (n, sub) in enumerate([("Deepgram", "speech to text"), ("OpenAI", "language model"), ("Cartesia", "text to speech")]):
         s.block(860 + 235 * k, 50, 220, 56, [(n, 0), (sub, 1)], "ext", 22 + k)
     s.line("M809 590V130H970V106", "d", 23, "both")
     s.line("M1069 590V142H1205V106", "d", 24, "both")

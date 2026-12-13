@@ -25,7 +25,7 @@ import httpx
 import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -109,7 +109,8 @@ async def receive(event: dict):
     """The agent sends every event here. Remember it, then push it to every open page."""
     global events_received
     events_received += 1
-    apply(event)
+    if event.get("type") != "frames":   # frame hops (Conveyor tab) are only passed on: not stored, no call record
+        apply(event)
     for ws in list(viewers):
         try:
             await ws.send_json(event)
@@ -278,12 +279,25 @@ async def ws_endpoint(ws: WebSocket):
         viewers.discard(ws)
 
 
+STARTED = str(int(time.time()))   # changes on every server start: appended to the css/js links so browsers re-fetch them
+
+
 @app.get("/")
 async def index():
-    return FileResponse(HERE / "index.html", headers={"Cache-Control": "no-store"})
+    html = (HERE / "index.html").read_text().replace("__V__", STARTED)
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
-app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+class FreshStaticFiles(StaticFiles):
+    """Static files that the browser must re-check every time (a stale app.js once made a new tab button do nothing)."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/static", FreshStaticFiles(directory=HERE / "static"), name="static")
 
 
 # ---------------------------------------------------------------- 4. start
