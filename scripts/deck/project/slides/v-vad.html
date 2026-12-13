@@ -1,0 +1,16 @@
+<section id="v-vad">
+<p class="kicker listen">6 · Turn-taking · Video</p>
+<h2>VAD: is someone speaking?</h2>
+<div class="vrow">
+<img class="vid" src="/_blob/1a7f654074525457495dd7a8c24c0f3c" data-video="/_blob/4b5ef685d3f36d8bba75bae2941e0f84" data-video-sound="on" data-video-loop="off" data-video-start="click" alt="Animation: a real sandwich order is cut into thirty-two millisecond slices; each slice gets a confidence from zero to one; above 0.7 someone is speaking; four states keep a cough from flipping it.">
+<div class="side">
+<p class="label">What to notice</p>
+<div class="step"><p class="n">1</p><p>A score from 0 to 1 for every 32 ms slice.</p></div>
+<div class="step"><p class="n">2</p><p>Above 0.7 means someone is speaking.</p></div>
+<div class="step"><p class="n">3</p><p>Four states: quiet, starting, speaking, stopping.</p></div>
+<p class="takeaway">VAD knows sound from silence. It cannot tell a breath from the end.</p>
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>33</p></div>
+<aside>VAD stands for voice activity detection. Pipecat uses Silero VAD with a threshold of 0.7. The four states, each lasting at least 0.2 seconds, mean a cough cannot flip it. But look at the pauses after Swiss cheese and lettuce: the confidence dips there too. That is the limit of VAD, and why we need something smarter. Notebook 5, section 2, runs it on a real recording.</aside>
+</section>

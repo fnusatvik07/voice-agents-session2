@@ -1,0 +1,9 @@
+{"voice":"cedar","lines":[
+"What actually moves through a Pipecat pipeline? Little labelled parcels called frames.",
+"Everything in a pipeline is a frame, like a labelled parcel. The label is its type, inside is its data, and Pipecat adds an id. This one is a TranscriptionFrame, carrying: can I get a sandwich?",
+"Other types carry other data. An InputAudioRawFrame carries a tenth of a second of the caller's voice. An EndFrame carries nothing at all. Its type is the whole message: finish, then stop.",
+"So why not treat every frame the same? Because callers interrupt. The reply words still waiting in the queue must be dropped. But the caller's own voice must never be dropped.",
+"So frames come in three kinds. System frames are urgent, like an ambulance. They jump the queue and are never dropped. Data frames are the content. They keep their order, and are dropped on an interruption. Control frames are signs on the road. Also in order, also dropped, except a few like EndFrame.",
+"Watch it happen. The reply words wait in line. The caller's voice is a system frame, so it jumps straight to the front.",
+"Now the interruption throws away every data frame still waiting, and the caller's voice goes right through. That is the whole reason there are three kinds."
+]}

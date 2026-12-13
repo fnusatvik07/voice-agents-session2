@@ -36,7 +36,7 @@ Session 1 built the pipeline by hand. Session 2 adds the engineering that makes 
 | **Framework** | the same `LISTEN → THINK → SPEAK` pipeline, in **Pipecat** |
 | **Conversation** | interruptions (talk over the agent and it stops), knowing when you've finished (Smart Turn), “let me check that…” while a tool runs |
 | **Connection** | a **real phone number** (Twilio): the call's audio arrives over a WebSocket, just like Session 1's browser |
-| **Brain** | a conversation flow (greet → identify → help → wrap up), tools on a real database, transfer to a human, a summary after the call |
+| **Brain** | a conversation flow (one "help" node that greets then answers with tools, then wrap up or transfer), tools on a real database, transfer to a human, a summary after the call |
 | **Choices** | swap any part in one line: Deepgram ↔ AssemblyAI, Cartesia ↔ ElevenLabs, Sandwich ↔ Speech-to-Speech |
 
 ## ⚖️ One agent, three ways
@@ -74,29 +74,62 @@ uv run bots/simple_agent.py   # the complete agent → http://localhost:7860/cli
 
 The written companion is [learn/PIPECAT_GUIDE.md](learn/PIPECAT_GUIDE.md).
 
+## ▶️ Run the project
+
+```bash
+uv sync
+cp .env.example .env                      # add your keys (table below)
+uv run python store/seed.py               # 1. create store/acme.db (run again any time to reset)
+uv run dashboard/server.py                # 2. live dashboard: http://localhost:8091
+uv run bots/acme_agent.py                 # 3. the agent, in the browser: http://localhost:7860/client
+uv run python tests/test_acme_text.py     # optional: test the flow and tools with typed messages (needs OPENAI_API_KEY)
+```
+
+**On a real phone** (needs the Twilio keys; see Notebook 6 for the Twilio and ngrok setup):
+
+```bash
+ngrok http 7860                                          # note the host, e.g. abc123.ngrok-free.app
+uv run bots/acme_agent.py -t twilio -x abc123.ngrok-free.app
+# point your Twilio number's "A call comes in" webhook at https://abc123.ngrok-free.app
+```
+
+The dashboard is optional: the agent runs the same without it. If port 8091 is busy, start it with
+`DASHBOARD_PORT=8092` and start the agent with `DASHBOARD_URL=http://localhost:8092`.
+
+| File | What it is |
+|---|---|
+| [`store/seed.py`](store/seed.py), [`store/db.py`](store/db.py) | the database and the typed query functions the tools use |
+| [`bots/acme_flow.py`](bots/acme_flow.py) | the conversation (one "help" node, wrap up, transfer) and the tools, no audio |
+| [`bots/acme_agent.py`](bots/acme_agent.py) | the voice pipeline, turn-taking, filler, post-call summary |
+| [`bots/dashboard_events.py`](bots/dashboard_events.py) | sends live events to the dashboard (fire and forget) |
+| [`dashboard/`](dashboard/) | the live call dashboard (FastAPI + one HTML page); shows `TWILIO_PHONE_NUMBER` in its header |
+| [`learn/PROJECT_WALKTHROUGH.md`](learn/PROJECT_WALKTHROUGH.md) | the teacher's guide to this code, in presenting order |
+
 ## 🗂️ Plan
 
 | Step | Status |
 |---|---|
-| Store database (products, customers, orders, returns) | to build |
-| The agent in Pipecat, talking in the browser | to build |
-| Interruptions, Smart Turn, fillers | to build |
-| Twilio phone number + transfer to a human | to build (needs a Twilio account) |
-| Conversation flow + post-call summary | to build |
-| Live dashboard of every call (like Session 1's Agent Studio) | to build |
+| Store database (products, customers, orders, returns) | done: [`store/`](store/) |
+| The agent in Pipecat, talking in the browser | done: [`bots/acme_agent.py`](bots/acme_agent.py) |
+| Interruptions, Smart Turn, fillers | done (min 2 words to interrupt, no interrupting a running tool) |
+| Twilio phone number + transfer to a human | code done; untested until you add a Twilio number |
+| Conversation flow + post-call summary | done: [`bots/acme_flow.py`](bots/acme_flow.py) |
+| Live dashboard of every call (like Session 1's Agent Studio) | done: [`dashboard/`](dashboard/) |
 | The same agent in LiveKit (comparison) | to build |
 | The same agent in Vapi (comparison) | to build |
 | Slides, videos, class guide | to build |
 
 ## 🔑 You will need
 
-| Key | For |
-|---|---|
-| `OPENAI_API_KEY` | the LLM |
-| `DEEPGRAM_API_KEY` | listening in the project (free credit on sign-up) |
-| `ASSEMBLYAI_API_KEY` | listening in the notebooks |
-| `CARTESIA_API_KEY` | speaking |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` + one phone number | the phone line |
-| `LIVEKIT_*` (free cloud project) · `VAPI_API_KEY` | the two comparisons |
+| Key | For | Required? |
+|---|---|---|
+| `OPENAI_API_KEY` | the LLM (and the post-call summary) | yes |
+| `CARTESIA_API_KEY` | speaking | yes |
+| `DEEPGRAM_API_KEY` | listening in the project (free credit on sign-up) | no: without it the agent listens with AssemblyAI |
+| `ASSEMBLYAI_API_KEY` | listening in the notebooks, and in the project when there is no Deepgram key | yes, unless you have Deepgram |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` + one phone number | the phone line, and redirecting the call to a human | only for phone calls |
+| `HUMAN_AGENT_NUMBER` | the number "talk to a person" transfers to (e.g. `+15551234567`) | only for transfers; without it the agent explains it would transfer, and carries on |
+| `LLM_MODEL` | which OpenAI model (default `gpt-5.4-mini`) | no |
+| `LIVEKIT_*` (free cloud project) · `VAPI_API_KEY` | the two comparisons | later |
 
 **Previous session:** [voice-agents-session1](https://github.com/fnusatvik07/voice-agents-session1): how a voice agent works, built by hand.

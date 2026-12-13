@@ -1,0 +1,8 @@
+{"voice": "cedar", "lines": [
+"What actually happens when someone dials your agent's phone number? Let's follow one call, from start to finish.",
+"The caller dials a Twilio number. Twilio now has to hand the call to your program, which is running on your laptop. But your laptop has no public address that Twilio can reach.",
+"That's what ngrok is for. It gives your laptop a public address, and tunnels anything sent there to port 7860 on your machine.",
+"Step one is a quick question and answer, over HTTP. Twilio sends a POST: a call came in, what do I do? The Pipecat runner replies: stream the audio to this WebSocket address.",
+"Step two: Twilio opens that WebSocket. It stays open for the whole call, and audio flows both ways, twenty milliseconds at a time. The runner starts a fresh pipeline for this call.",
+"Inside the transport, the Twilio serializer translates. Twilio speaks eight thousand hertz, one byte per sample, so a twenty millisecond message is one hundred sixty bytes. The pipeline hears sixteen thousand hertz, six hundred forty bytes, and speaks at twenty-four thousand. The serializer converts both ways.",
+"When the caller hangs up, the WebSocket closes. The on client disconnected event fires, the runner cancels, and the pipeline stops. The next caller gets a brand new one."]}

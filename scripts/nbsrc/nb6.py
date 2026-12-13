@@ -16,8 +16,13 @@ def build():
     # ------------------------------------------------------------------ 1
     nb.md(r"""
 ## 1 · What is a transport?
-In Notebooks 1–5 we put frames in by hand (`queue_frame`) and collected the voice ourselves. A real agent needs **real ears and a real mouth**. That's the **transport**.
+**The problem.** In Notebooks 1–5 we put frames in by hand (`queue_frame`) and collected the voice ourselves. A real agent needs **real ears and a real mouth**, and they come in very different forms: a browser tab, a phone call, a mobile app. Each speaks its own network protocol and its own audio format. You don't want to rewrite your agent for each one.
 
+**The idea.** Put all of that at the two **ends** of the pipeline, in one component: the **transport**. It turns whatever the outside world sends into frames, and frames back into whatever the outside world expects. The middle of the pipeline never knows whether the caller is on a phone or in a browser.
+""")
+    nb.video("s2v15_transports", "transports: ears and mouth")
+    nb.diagram("transport_ends")
+    nb.md(r"""
 A transport gives you two processors:
 - **`transport.input()`**, the **first** stage: turns the caller's incoming audio into `InputAudioRawFrame`s;
 - **`transport.output()`**, near the **end**: turns `TTSAudioRawFrame`s back into sound for the caller, **at the right speed**, and sends `BotStartedSpeakingFrame` / `BotStoppedSpeakingFrame`.
@@ -31,6 +36,9 @@ Swap the transport and the same agent talks through a different channel:
 | **FastAPI WebSocket** + a **serializer** | a **phone** via Twilio, Telnyx, Plivo, Exotel | **phone lines** |
 | **Local audio** | your laptop's microphone and speakers | quick tests |
 """)
+    nb.md(r"""
+In code, the full pipeline is the one from Notebook 3 with the transport's two halves added. Note that `transport.output()` comes **before** `assistant_agg`, so only what the caller actually heard is remembered:
+""")
     nb.code(r'''draw_pipeline(["transport.input()", "STT", "user_agg", "LLM", "TTS", "transport.output()", "assistant_agg"],
               title="The complete agent: the transport is at both ends",
               highlight=[0, 5],
@@ -39,7 +47,9 @@ Swap the transport and the same agent talks through a different channel:
     # ------------------------------------------------------------------ 2
     nb.md(r"""
 ## 2 · Phone audio: what Twilio sends
-When someone calls your Twilio number, Twilio opens a **WebSocket** to your server and sends the call audio as small **JSON messages**. Remember Session 1's numbers:
+When someone calls your Twilio number, Twilio opens a **WebSocket** (a connection that stays open so both sides can send messages at any time) to your server and sends the call audio as small **JSON messages**.
+
+**The problem.** The phone network and your pipeline describe sound differently. Phone lines were designed decades ago to squeeze voice into as little data as possible: fewer measurements per second, and each measurement squashed into 1 byte with a trick called **μ-law**. AI speech services want cleaner audio.
 
 | | Phone line (Twilio) | Our pipeline |
 |---|---|---|
@@ -47,6 +57,10 @@ When someone calls your Twilio number, Twilio opens a **WebSocket** to your serv
 | bytes per measurement | **1** (squeezed with **μ-law**) | 2 (plain PCM) |
 | a 20 ms message | **160 bytes** | 640 bytes at 16,000 Hz |
 
+**The idea.** A **serializer**: a translator that sits inside the transport and converts in both directions.
+""")
+    nb.diagram("phone_audio")
+    nb.md(r"""
 The **serializer** converts between the two. `TwilioFrameSerializer` turns Twilio's JSON into `InputAudioRawFrame`s, and the bot's `TTSAudioRawFrame`s back into Twilio's JSON. Let's run it by hand:
 """)
     nb.code(r'''import base64, json
@@ -204,7 +218,7 @@ uv run bots/simple_agent.py -t twilio -x abc123.ngrok-free.app
 
 Then in Twilio: **Phone Numbers → your number → Voice configuration → "A call comes in" → Webhook → `https://abc123.ngrok-free.app/` (HTTP POST)** → Save. Now call the number.
 
-**What happens on a call:**
+**What happens on a call.** Notice it's two separate conversations between Twilio and your server: first a quick HTTP question ("what should I do with this call?"), then a long-lived WebSocket that carries the audio both ways until someone hangs up.
 
 | Step | |
 |---|---|
@@ -215,9 +229,8 @@ Then in Twilio: **Phone Numbers → your number → Voice configuration → "A c
 | 5 | The conversation runs exactly as in the browser. |
 | 6 | The caller hangs up → `on_client_disconnected` → `runner.cancel()`. |
 """)
-    nb.code(r'''draw_pipeline(["📞 caller", "Twilio", "ngrok", "runner :7860", "bot() pipeline"],
-              title="A phone call's path to your agent",
-              notes=["dials the number", "phone network → WebSocket", "public address → laptop", "POST / , then /ws", "listen · think · speak"])''')
+    nb.video("s2v16_phone_call_path", "a phone call's path")
+    nb.diagram("phone_call_path")
     nb.md(callout("try", "Change <code>INSTRUCTIONS</code> in <code>bots/simple_agent.py</code>, add order <code>\"1044\"</code> to <code>ORDERS</code>, restart the agent and ask about it. Nothing else needs to change."))
 
     # ------------------------------------------------------------------ recap

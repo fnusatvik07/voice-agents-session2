@@ -12,6 +12,22 @@ def build():
 4. **Observers**: watching every hop between processors without changing the pipeline.
 5. **Interruptions**: why data frames are thrown away and system frames are not, seen happening.
 """)
+    nb.md(r"""
+## The big picture: a pipeline is a plan, not a program
+`Pipeline([stt, llm, tts])` only **describes** the stages and their order, like a recipe. Something still has to actually **cook**:
+
+- start every stage and tell it the audio settings;
+- keep a **queue** for every stage, so a slow stage doesn't block a fast one;
+- accept new frames **while it runs** (the caller keeps talking);
+- react to **interruptions** by emptying those queues;
+- **stop cleanly**: politely when the conversation ends, instantly when the caller hangs up;
+- and on a phone line, do all of this for **many calls at once**, each one separate.
+
+Pipecat splits this into three objects, so each has one clear job:
+""")
+    nb.video("s2v04_pipeline_worker_runner", "pipeline, worker, runner")
+    nb.diagram("worker_runner")
+    nb.md(callout("analogy", "A <b>restaurant</b>. The <b>pipeline</b> is the recipe: the steps, in order. A <b>worker</b> is the cook making one order from that recipe, from start to finish. The <b>runner</b> is the kitchen manager: it opens the kitchen, lets many cooks work at once, and closes up properly at the end of the night."))
     nb.code(SETUP)
     nb.code(r'''from pipecat.frames.frames import Frame, TextFrame, EndFrame, CancelFrame
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
@@ -26,7 +42,7 @@ class Shout(FrameProcessor):                         # the processor from Notebo
     # ------------------------------------------------------------------ 1
     nb.md(r"""
 ## 1 · Pipeline, worker, runner
-In Notebook 1 our `run()` helper hid three objects. Every Pipecat agent uses exactly these three:
+In Notebook 1 our `run()` helper hid these three objects. Every Pipecat agent uses exactly these three:
 
 | Object | Its job | Analogy |
 |---|---|---|
@@ -67,11 +83,11 @@ This is exactly what our `run()` helper does for you in the other notebooks.
     # ------------------------------------------------------------------ 2
     nb.md(r"""
 ## 2 · Putting frames in while it runs
-In a real call nobody hands you all the frames at the start: the microphone sends a new piece of voice every few milliseconds, **while the pipeline is running**.
+**The problem.** In a real call nobody hands you all the frames at the start. The caller's voice arrives a new piece every 20 ms, **while the pipeline is already busy** with the earlier pieces.
 
-To do that, we run two things at the same time:
+**The idea.** The worker has an input queue that you can add to at any time. Python's `asyncio` lets two jobs share the time: while one job waits (for the next piece of audio, for a network reply), the other gets to run. So we run two things at the same time:
 - the **runner**, which keeps the pipeline going;
-- a **feeder** that calls `worker.queue_frame(...)` every now and then.
+- a **feeder** that calls `worker.queue_frame(...)` every now and then, like a microphone.
 """)
     nb.code(r'''import asyncio
 
@@ -93,7 +109,7 @@ frame_timeline(w, "Frames arriving over time, one every 0.3 s")''')
 |---|---|
 | `worker.queue_frame(frame)` | Puts **one** frame in at the start of the pipeline, now. |
 | `asyncio.sleep(0.3)` | Waits without blocking anything else. |
-| `asyncio.gather(runner.run(), feeder())` | Runs the pipeline and the feeder **together**. This is the same "two jobs at once" idea as Session 1's `send_audio` task. |
+| `asyncio.gather(runner.run(), feeder())` | Runs the pipeline and the feeder **together**. Each one pauses at its `await`, which gives the other a turn. In a real agent the transport is the feeder: it queues the caller's audio as it arrives. |
 
 The timeline shows the frames spread out over time, just like a voice arriving piece by piece.
 """)
@@ -101,7 +117,15 @@ The timeline shows the frames spread out over time, just like a voice arriving p
     # ------------------------------------------------------------------ 3
     nb.md(r"""
 ## 3 · Two ways to stop: `EndFrame` vs `CancelFrame`
+**The problem.** A call can end in two very different ways:
+- **the conversation is over**: the bot should finish its goodbye sentence *before* hanging up;
+- **the caller hung up**: nobody is listening, so stop immediately and don't waste money on speech nobody hears.
 
+**The idea.** Two stop frames, of two different **kinds**. The kind decides where each one lands in the queue:
+""")
+    nb.video("s2v05_end_vs_cancel", "two ways to stop")
+    nb.diagram("end_vs_cancel")
+    nb.md(r"""
 | Frame | Kind | Meaning | Used when |
 |---|---|---|---|
 | `EndFrame` | control | "finish **everything that's already queued**, then stop" | the conversation ended normally: say goodbye, then hang up |
@@ -139,10 +163,11 @@ print(f"with CancelFrame: {count(w_cancel)} of 8 words got through")''')
     # ------------------------------------------------------------------ 4
     nb.md(r"""
 ## 4 · Observers: watching every hop
-Our `watch()` is a processor, so to see frames at a certain point we have to **put it into** the pipeline.
+**The problem.** You want to **see** what happens inside a live agent: log every frame, measure how long the LLM took, show a dashboard. Our `watch()` is a processor, so to use it you have to **change the pipeline** and put it at one particular point. You don't want to rewire a working agent just to look at it.
 
-Pipecat has a second way to look: an **observer**. You give it to the worker, and it sees **every** time a frame moves from one processor to the next, **without being part of the pipeline**. Real agents use observers for logging, measuring delays, and dashboards.
+**The idea.** An **observer**. You give it to the worker, and the worker tells it about **every** frame that moves between **any** two processors. It isn't a stage in the line, so it can't slow down or break the pipeline. Real agents use observers for logging, measuring delays, and dashboards.
 """)
+    nb.diagram("observer")
     nb.code(r'''from pipecat.observers.base_observer import BaseObserver, FramePushed
 
 class HopPrinter(BaseObserver):
@@ -184,12 +209,20 @@ Now the most important behaviour in a voice agent.
 
 **How Pipecat does it:** an `InterruptionFrame` (a **system** frame) rushes through the pipeline. Every processor it reaches **empties its queue of data and control frames**. In a real agent this is sent automatically when turn detection hears the caller speak (Notebook 5). Here we send it ourselves.
 
-We use the slow processor again as our "speaker" (one word every 0.25 s), queue 12 words, and interrupt after 1 second.
+Here's the whole idea in one picture:
 """)
+    nb.video("s2v06_interruption", "an interruption, step by step")
+    nb.diagram("interruption", "Animated: the bot speaks two words, then the InterruptionFrame races through and the waiting words are thrown away.")
+    nb.md(r"""
+Now let's make it happen. We use the slow processor again as our "speaker" (one word every 0.25 s), queue 12 words, and interrupt after 1 second.
+""")
+    nb.md(callout("warn", "<b>There is no caller and no microphone in this cell.</b> Nobody says \"stop\". We <i>fake</i> the moment the caller talks with a timer: <code>caller_interrupts</code> waits 1 second, then sends the interruption itself. "
+                  "This cell is only about what happens <i>after</i> an interruption is decided: how the waiting words get thrown away. "
+                  "<i>How</i> a real agent decides that the caller is talking over the bot is Notebook 5. (Spoiler: it never looks at <i>which</i> words the caller says. Any speech while the bot is talking counts.)"))
     nb.code(r'''from pipecat.frames.frames import InterruptionFrame, InterruptionWorkerFrame
 
 class Speaker(FrameProcessor):
-    """Pretends to speak: one word every 0.25 s. Notices interruptions."""
+    """Pretends to speak: one word every 0.25 s. Has NO interruption code: FrameProcessor handles that."""
     async def process_frame(self, frame, direction):
         await super().process_frame(frame, direction)
         if isinstance(frame, TextFrame):
@@ -227,6 +260,7 @@ That's it: interruptions in a voice agent are simply **"a system frame that empt
 
 | Idea | In one sentence |
 |---|---|
+| **Why three objects** | the pipeline is the plan; the worker runs one call; the runner keeps the program alive for many calls |
 | **`Pipeline`** | the processors, in order |
 | **`PipelineWorker`** | runs one pipeline (one call): start, queues, interruptions, finish |
 | **`WorkerRunner`** | runs the workers until they're done; stops them cleanly on Ctrl+C |

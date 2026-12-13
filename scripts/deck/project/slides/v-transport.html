@@ -1,0 +1,16 @@
+<section id="v-transport">
+<p class="kicker s2s">7 · Phone calls · Video</p>
+<h2>Transports: ears and mouth</h2>
+<div class="vrow">
+<img class="vid" src="/_blob/157c54fe85c8aa5701277cbcfbc90e53" data-video="/_blob/c728d9c42f3f47f2e490cba8b58c0557" data-video-sound="on" data-video-loop="off" data-video-start="click" alt="Animation: one transport component sits at each end of the pipeline; input turns sound into frames, output plays audio frames at the right speed; browser, phone, app and laptop each use a different transport.">
+<div class="side">
+<p class="label">What to notice</p>
+<div class="step"><p class="n">1</p><p>One component at each end: the transport.</p></div>
+<div class="step"><p class="n">2</p><p>Input: sound into frames. Output: frames into sound.</p></div>
+<div class="step"><p class="n">3</p><p>Browser, phone, app: swap the transport only.</p></div>
+<p class="takeaway">Output sits before the assistant aggregator, so only what was heard is remembered.</p>
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>38</p></div>
+<aside>The caller might use a browser tab, a phone line or a mobile app, and each speaks its own language. The pipeline should not care. So there is a transport at each end. A browser uses Small WebRTC, a phone uses a Twilio WebSocket with a serializer, an app can use Daily or LiveKit. One detail: the output sits before the assistant aggregator. If the caller interrupts, only the half they heard is remembered.</aside>
+</section>

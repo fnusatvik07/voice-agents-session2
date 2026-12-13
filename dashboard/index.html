@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+  Acme call dashboard: plain HTML + static/style.css + static/app.js. No build step, no libraries.
+
+  Where it sits in the system:
+    agent -> POST /event -> dashboard/server.py -> WebSocket /ws -> THIS PAGE
+
+  This file is only the skeleton: header, five tabs, empty containers.
+  static/app.js fills the containers; static/style.css draws them.
+-->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acme Electronics · Live calls</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="page">
+
+  <!-- ============ header -->
+  <header>
+    <div class="logo">📞</div>
+    <div class="title">
+      <h1>Acme Electronics · Live calls</h1>
+      <p class="number">Call <b id="phone">…</b> to talk to the agent</p>
+    </div>
+    <div class="pill" id="status"><i></i><span>IDLE</span></div>
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="refresh-box">
+      <button class="btn primary" id="refresh" title="Re-fetch everything and re-check every connection"><span class="ico">↻</span> Refresh</button>
+      <span class="updated" id="updated">not updated yet</span>
+    </div>
+    <button class="btn ghost" id="theme" title="Light / dark">☾</button>
+  </header>
+
+  <!-- ============ tabs -->
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-tab="live"><span class="ico">🎙</span> Live call <span class="badge" id="live-badge" hidden></span></button>
+    <button class="tab" data-tab="calls"><span class="ico">🗂</span> Calls <span class="badge soft" id="calls-count">0</span></button>
+    <button class="tab" data-tab="decisions"><span class="ico">🧠</span> Agent decisions <span class="badge soft" id="dec-count">0</span></button>
+    <button class="tab" data-tab="database"><span class="ico">🗄</span> Database</button>
+    <button class="tab" data-tab="system"><span class="ico">🔌</span> System <span class="badge" id="sys-badge" hidden></span></button>
+  </nav>
+
+  <!-- ============ 1. live call -->
+  <section class="pane" id="pane-live">
+    <div class="live-grid">
+      <div class="card">
+        <h2><span id="live-title">Conversation</span><span class="src" id="live-sub"></span></h2>
+        <div class="now" id="now"><span class="now-dot"></span><span id="now-text">Waiting for a call…</span><small id="now-time"></small></div>
+        <div id="chat" class="scroll"></div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h2>Reply delay <span class="src">caller stops → agent speaks</span></h2>
+          <div class="delay-num none" id="delay-num">–</div>
+          <div class="delay-sub" id="delay-sub">no reply measured yet</div>
+          <div class="bars" id="delay-bars"></div>
+          <div class="stats">
+            <div class="stat"><b id="st-avg">–</b><span>average</span></div>
+            <div class="stat"><b id="st-max">–</b><span>slowest</span></div>
+            <div class="stat"><b id="st-int">0</b><span>interruptions</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Flow step <span class="src">help → wrap_up / transfer</span></h2>
+          <div class="flow" id="flow"></div>
+        </div>
+        <div class="card">
+          <h2>This call</h2>
+          <dl class="info" id="call-info"></dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. calls -->
+  <section class="pane" id="pane-calls" hidden>
+    <div class="calls-grid">
+      <div class="card"><h2>All calls <span class="src">newest first</span></h2><div id="call-list" class="scroll"></div></div>
+      <div class="card scroll" id="call-detail"></div>
+    </div>
+  </section>
+
+  <!-- ============ 3. agent decisions -->
+  <section class="pane" id="pane-decisions" hidden>
+    <div class="card">
+      <h2>Every tool the AI chose to use <span class="src">across all calls, newest first</span></h2>
+      <div class="filters" id="dec-filters"></div>
+      <div class="decisions" id="dec-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ 4. database -->
+  <section class="pane" id="pane-database" hidden>
+    <div class="card">
+      <h2>Acme database <span class="src">read-only · store/acme.db</span></h2>
+      <div class="subtabs" id="db-tabs"></div>
+      <div class="dbwrap scroll" id="db-table"></div>
+    </div>
+  </section>
+
+  <!-- ============ 5. system -->
+  <section class="pane" id="pane-system" hidden>
+    <div class="card">
+      <div class="sys-head"><h2>Connections</h2><span class="sys-sum" id="sys-sum"></span></div>
+      <div id="sys-list"></div>
+    </div>
+  </section>
+
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

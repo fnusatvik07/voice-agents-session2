@@ -1,0 +1,129 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-13T10:59:16Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "Voice Agents Cohort · Session 2",
+ "order": [
+  "cover",
+  "agenda",
+  "build",
+  "how",
+  "why-div",
+  "jobs",
+  "v-why",
+  "flow",
+  "names",
+  "frames-div",
+  "v-frames",
+  "kinds",
+  "v-processor",
+  "nb1",
+  "workers-div",
+  "v-worker",
+  "v-endcancel",
+  "v-interrupt",
+  "nb2",
+  "services-div",
+  "v-service",
+  "v-turn",
+  "swap",
+  "nb3",
+  "memory-div",
+  "v-memory",
+  "v-tools",
+  "v-flows",
+  "lesson",
+  "nb4",
+  "turn-div",
+  "turn-problem",
+  "v-vad",
+  "v-smart",
+  "v-barge",
+  "nb5",
+  "phone-div",
+  "v-transport",
+  "v-call",
+  "phone-audio",
+  "need",
+  "nb6",
+  "acme-div",
+  "arch",
+  "files",
+  "code-tool",
+  "code-filler",
+  "code-pipe",
+  "dashboard",
+  "call-us",
+  "demo",
+  "watch",
+  "compare",
+  "recap",
+  "next"
+ ],
+ "sections": {
+  "s0": {
+   "description": "Welcome: today, what we build, how we learn",
+   "start": "cover"
+  },
+  "s1": {
+   "description": "Why frames and pipelines",
+   "start": "why-div"
+  },
+  "s2": {
+   "description": "Frames and processors (Notebook 1)",
+   "start": "frames-div"
+  },
+  "s3": {
+   "description": "Pipelines, workers, interruptions (Notebook 2)",
+   "start": "workers-div"
+  },
+  "s4": {
+   "description": "Services: listen, think, speak (Notebook 3)",
+   "start": "services-div"
+  },
+  "s5": {
+   "description": "Memory, tools and Flows (Notebook 4)",
+   "start": "memory-div"
+  },
+  "s6": {
+   "description": "Turn-taking and interruptions (Notebook 5)",
+   "start": "turn-div"
+  },
+  "s7": {
+   "description": "Phone calls (Notebook 6)",
+   "start": "phone-div"
+  },
+  "s8": {
+   "description": "The Acme project, dashboard and live call",
+   "start": "acme-div"
+  },
+  "s9": {
+   "description": "One agent, three ways",
+   "start": "compare"
+  },
+  "s10": {
+   "description": "Recap and next steps",
+   "start": "recap"
+  }
+ },
+ "faces": {
+  "poppins": {
+   "family": "Poppins",
+   "href": "https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+  },
+  "jetbrains-mono": {
+   "family": "JetBrains Mono",
+   "href": "https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+  }
+ },
+ "designSystems": []
+}

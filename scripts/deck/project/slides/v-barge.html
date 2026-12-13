@@ -1,0 +1,16 @@
+<section id="v-barge">
+<p class="kicker listen">6 · Turn-taking · Video</p>
+<h2>Barge-in: talking over the bot</h2>
+<div class="vrow">
+<img class="vid" src="/_blob/ccba170953c0fddd32ac3614425b97fd" data-video="/_blob/573c752ecc8222a44870dfd2d27fa196" data-video-sound="on" data-video-loop="off" data-video-start="click" alt="Animation: the caller says wait while the bot reads an order update; an InterruptionFrame drops what was not said; min words three ignores mm-hm; the caller is muted during the greeting or a running tool.">
+<div class="side">
+<p class="label">What to notice</p>
+<div class="step"><p class="n">1</p><p>A turn starts while the bot is speaking: a barge-in.</p></div>
+<div class="step"><p class="n">2</p><p>min words 3 ignores mm-hm, a sentence still stops it.</p></div>
+<div class="step"><p class="n">3</p><p>Mute the caller during the greeting or a tool.</p></div>
+<p class="takeaway">Test with headphones, or the bot will interrupt itself.</p>
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>35</p></div>
+<aside>A bot that keeps talking sounds like a recording. Pipecat sends an InterruptionFrame, everything unsaid is dropped. Any voice counts, and that is a problem because mm-hm only means I am listening. So we set a minimum word count. In our project it is two words. Two mute settings protect the greeting and a running tool, so an interruption cannot cancel a half-finished return. Last warning: use headphones. Notebook 5, sections 4 and 5.</aside>
+</section>

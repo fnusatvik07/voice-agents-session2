@@ -1,0 +1,16 @@
+<section id="v-interrupt">
+<p class="kicker think">3 · Pipelines and workers · Video</p>
+<h2>An interruption, step by step</h2>
+<div class="vrow">
+<img class="vid" src="/_blob/c6d149c62c39aee834e39d7d9d41ceb3" data-video="/_blob/118cec127f8a23b64d2fe657e51162ec" data-video-sound="on" data-video-loop="off" data-video-start="click" alt="Animation: a bot reads a twelve word reply one word every quarter second; a voice detector hears the caller, an InterruptionFrame races through, and nine words are thrown away.">
+<div class="side">
+<p class="label">What to notice</p>
+<div class="step"><p class="n">1</p><p>A twelve word reply, one word every quarter second.</p></div>
+<div class="step"><p class="n">2</p><p>VAD hears any voice while the bot speaks.</p></div>
+<div class="step"><p class="n">3</p><p>InterruptionFrame: word 4 cancelled, words 5 to 12 dropped.</p></div>
+<p class="takeaway">Three of twelve words said. The bot goes quiet and the caller is heard.</p>
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>18</p></div>
+<aside>Any voice counts: stop, wait or um. The decision never looks at the words. The InterruptionFrame is a system frame so it races straight through and every queued data frame is dropped. In the notebook there is no caller: a timer fakes the moment, and the Speaker has no interruption code of its own. The FrameProcessor it is built on does it. Run section 5 next.</aside>
+</section>

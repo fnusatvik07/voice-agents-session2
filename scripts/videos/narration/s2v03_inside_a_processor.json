@@ -1,0 +1,8 @@
+{"voice":"cedar","lines":[
+"What is a processor? Let's open one up, and then learn a trap that confuses almost everyone.",
+"Every part of a voice agent is a processor, and they all have the same shape. Frames wait in a queue. For each one, process_frame is called, and it decides: pass it on, change it, add new frames, or drop it.",
+"Let's try it on one sentence: a turkey sandwich with swiss cheese please. SplitWords adds frames, one per word. NoCheese drops any frame with the word cheese. Shout changes what is left into capitals.",
+"Now we put a watch at the end to see what happened. But a watch only sees the frames that reach its position. It shows just the finished result. We cannot tell where the splitting or the dropping happened. It is a camera at the end of an assembly line.",
+"To see each stage, put a watch after each processor. Now read the columns from left to right. One frame goes in. After SplitWords, seven frames: frames were added. After NoCheese, six: cheese was dropped. After Shout, the same six in capitals: frames were changed.",
+"So remember: a watch shows one point in the pipeline, not the whole pipeline. To see where something changes, watch both sides of it."
+]}

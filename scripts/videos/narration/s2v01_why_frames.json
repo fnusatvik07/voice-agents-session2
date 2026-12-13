@@ -1,0 +1,9 @@
+{"voice":"cedar","lines":[
+"Why is Pipecat built on frames? Let's start with a phone call that goes wrong.",
+"The simplest way to build a voice agent is one line. Turn the audio into text, ask the AI, turn the answer into speech. Three steps, each handing a finished result to the next.",
+"Here is the trouble. Each step waits for the one before it to completely finish. So after the caller stops talking, they sit in silence for over two seconds. These times are only illustrative, but the pattern is real.",
+"Second problem. The whole reply is already being made, so there is nothing to cut off. If the caller says wait, stop, the function just keeps going.",
+"Third problem. Only one step works at a time. While the bot speaks, the listening step sits idle, so it cannot hear the caller at all.",
+"Now flip it. Cut everything into small pieces, and let each stage start as soon as the first piece arrives. All the stages work at the same time, and the silence drops to about half a second.",
+"That is why Pipecat is built on frames, the small pieces, and a pipeline, the stages they flow through."
+]}

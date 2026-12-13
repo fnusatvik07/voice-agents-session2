@@ -1,0 +1,7 @@
+{"voice":"cedar","lines":[
+"There are two ways to stop a pipeline, and they behave very differently.",
+"We queue eight words, and each one takes a moment to process. Let's stop the pipeline in two different ways.",
+"First, the EndFrame. It is a control frame, so it waits at the back of the queue, in order. Every word gets processed, all eight, and only then does the pipeline stop. A polite goodbye.",
+"Now the CancelFrame. It is a system frame, so it jumps to the front of the queue. The pipeline stops right now, and every word still waiting is dropped. Only three words got through.",
+"Use EndFrame when the conversation is over and the bot should finish its goodbye. Use CancelFrame when the caller hung up, because nobody is listening any more."
+]}

@@ -1,0 +1,10 @@
+{"voice": "cedar", "lines": [
+"VAD tells the bot where the silences are. But which silence means the customer is finished?",
+"Look at our sandwich order again. There are pauses after Swiss cheese, after lettuce, and finally at the end. A plain silence timer can't tell them apart.",
+"If the timer is short, the bot answers at the first little breath, and talks right over the rest of the order.",
+"If the timer is long, the bot is polite, but every single reply has dead air, and the call feels broken.",
+"So Pipecat uses a small AI model called Smart Turn. It doesn't just measure silence. It listens to how the voice ends: the tone, the rhythm, whether the sentence sounds complete.",
+"At the pauses inside the order, Smart Turn says about one percent. Not yet. The voice clearly sounds unfinished.",
+"Right after the word mustard, it's still unsure. Only a fraction of a second has passed.",
+"After about seven tenths of a second of quiet, it says: finished. Now the bot can answer, and nobody got cut off.",
+"Smart Turn runs on your own computer, answers in about fifty milliseconds, and has been the default since Pipecat one point twelve."]}

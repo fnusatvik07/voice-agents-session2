@@ -1,0 +1,28 @@
+<section id="code-pipe">
+<p class="kicker ">8 · The Acme project · Pipeline</p>
+<h2>The whole agent in one list</h2>
+<p class="file">📄 <b>bots/acme_agent.py</b></p>
+<div class="codewrap">
+<div class="codebox">
+<div class="ln"><span class="no">161</span><span class="tx">    pipeline = Pipeline(</span></div>
+<div class="gap">⋮</div>
+<div class="ln on"><span class="no">163</span><span class="tx">            transport.input(),</span><span class="mk">1</span></div>
+<div class="ln"><span class="no">164</span><span class="tx">            stt,</span></div>
+<div class="ln"><span class="no">165</span><span class="tx">            user_aggregator,</span></div>
+<div class="ln on"><span class="no">166</span><span class="tx">            llm,</span><span class="mk">2</span></div>
+<div class="ln"><span class="no">167</span><span class="tx">            tts,</span></div>
+<div class="ln"><span class="no">168</span><span class="tx">            transport.output(),</span></div>
+<div class="ln on"><span class="no">169</span><span class="tx">            assistant_aggregator,</span><span class="mk">3</span></div>
+<div class="ln"><span class="no">170</span><span class="tx">        ]</span></div>
+<div class="ln"><span class="no">171</span><span class="tx">    )</span></div>
+</div>
+<div class="callouts">
+<div class="callout"><span class="mk">1</span><p>The caller's voice comes in.</p></div>
+<div class="callout"><span class="mk">2</span><p>Listen, then <b>think</b>, then speak.</p></div>
+<div class="callout"><span class="mk">3</span><p>After the output, so it remembers only what was <b>heard</b>.</p></div>
+
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>48</p></div>
+<aside>This is the line everything leads to. Top to bottom: transport in, speech to text, user aggregator, LLM, text to speech, transport out, assistant aggregator. It is the same pipeline as the diagram at the start of the session. The only important detail is the last item: because it sits after the output, memory records what the bot actually said. If the caller interrupts mid-sentence, the unspoken half never enters the conversation. On screen the trailing comments of the file are left out to fit; the file has them.</aside>
+</section>

@@ -1,0 +1,9 @@
+{"voice": "cedar", "lines": [
+"In a real conversation, people interrupt each other. Your voice agent needs to handle that too.",
+"Imagine the bot is reading out an order update, and the caller says: actually, wait! A bot that keeps talking sounds like a recording.",
+"Here's how Pipecat sees it. A user turn starts while the bot is still speaking. That's called a barge-in.",
+"Pipecat sends an interruption frame. It's a system frame, so it jumps the queue. Everything the bot hasn't said yet is dropped, and the bot goes quiet and listens.",
+"Notice what decides this: any voice. Pipecat doesn't read the words. Whether the caller says mm-hm, or no wait, the voice alone starts a turn.",
+"That's a problem, because mm-hm just means, I'm listening. So you can set min words to three. A single word is ignored, and a real sentence still stops the bot.",
+"You can also mute the caller at key moments. One setting protects the greeting, so it's always heard in full. Another protects a running tool, so an interruption can't cancel a half-finished order.",
+"One last warning. If you test with speakers, the microphone hears the bot, and the bot interrupts itself. Use headphones."]}

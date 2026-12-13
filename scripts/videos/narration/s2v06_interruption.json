@@ -1,0 +1,9 @@
+{"voice":"cedar","lines":[
+"What happens when a caller interrupts the bot? Let's watch it, step by step.",
+"The bot has a twelve word reply queued up, and says one word every quarter second.",
+"The words go out one by one. Word one, word two, word three. At one second, the bot is partway through word four.",
+"Now the caller starts talking over the bot. A voice detector, called VAD, hears a voice while the bot is speaking. That is the whole decision. Any voice counts: stop, wait, or um. It never looks at which words are said.",
+"The pipeline sends an InterruptionFrame. It is a system frame, so it races straight through. Word four is cancelled mid-word, and words five to twelve are thrown away.",
+"The result: three of twelve words. The bot goes quiet, and the caller is heard.",
+"In the notebook there is no caller. A timer fakes this moment. And our Speaker has no interruption code at all. The FrameProcessor it is built on does it, inside super dot process frame."
+]}

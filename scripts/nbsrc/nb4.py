@@ -11,6 +11,17 @@ def build():
 3. **The filler**: saying *"let me check that…"* while a tool runs, so the caller isn't left in silence.
 4. **Flows**: a conversation in steps (greet → help → wrap up), each step with its own instructions and tools.
 
+## The big picture: the "think" stage needs more than a model
+An LLM on its own is a clever text predictor with three big gaps. Each part of this notebook fills one:
+
+| Gap | Why it hurts on a call | The fix |
+|---|---|---|
+| it **forgets** everything between requests | "yes, the large one": large *what*? | **memory**: the `LLMContext` |
+| it **can't see your data** or do anything | it can't know where order 1042 is, so it guesses | **tools**: functions it can ask you to run |
+| one long prompt for the **whole call** | the more instructions and tools it juggles at once, the more mistakes it makes | **Flows**: the call as a series of focused steps |
+
+Plus one voice-only detail: while a tool runs, the line goes silent, so we add a **filler**.
+
 To keep things quick, we **type** to the bot instead of speaking. A small helper, `chat()`, sends each typed message the same way a finished spoken sentence would arrive, and prints the reply. Everything works the same with voice.
 """)
     nb.code(SETUP)
@@ -29,8 +40,13 @@ def new_llm(instructions="You are Acme Electronics' phone assistant. Reply in on
     # ------------------------------------------------------------------ 1
     nb.md(r"""
 ## 1 · Memory: the `LLMContext`
-An LLM has **no memory** of its own. Every time it replies, it reads the **whole conversation so far**, sent again from the start. Pipecat keeps that conversation in an **`LLMContext`**: an ordered list of messages.
+**The problem.** An LLM has **no memory** of its own. Each request is answered as if it were the first time it ever heard from you.
 
+**The idea.** Every time it replies, send it the **whole conversation so far**, from the start. The "memory" isn't inside the model at all: it's a list that *you* keep and resend. Pipecat keeps that list in an **`LLMContext`**: an ordered list of messages.
+""")
+    nb.video("s2v09_llm_has_no_memory", "an LLM has no memory")
+    nb.diagram("llm_memory")
+    nb.md(r"""
 | Role | Who wrote it | Example |
 |---|---|---|
 | `developer` / `system` | you: instructions | "You are Acme's phone assistant…" |
@@ -63,6 +79,13 @@ The second answer is right because the LLM saw **both** messages. The table is e
     # ------------------------------------------------------------------ 2
     nb.md(r"""
 ## 2 · Tools: letting the AI look things up
+**The problem.** The LLM only knows what it learned in training and what's in the context. It has never seen *your* order database, so if you ask "where is order 1042?" it can only guess, and a confident guess on a support line is worse than no answer.
+
+**The idea.** Describe some of your functions to the LLM. When it needs one, it doesn't run it (it can't run code); it **asks you to run it**, with arguments it filled in from the conversation. You run it, hand back the result, and the LLM writes its answer from that real data.
+""")
+    nb.video("s2v10_tool_calls_and_filler", "tool calls and the filler")
+    nb.diagram("tool_call_loop")
+    nb.md(r"""
 A **tool** is a normal Python function that the AI may decide to call. In Pipecat it is an `async` function whose **first argument is `params`**. Its name, arguments and docstring are turned into a description the LLM reads, so **the docstring is an instruction to the AI**: write it carefully.
 
 We'll make a tiny "database" of orders and two tools for Acme Electronics.
@@ -131,7 +154,9 @@ And these are the frames that went past during it:
     # ------------------------------------------------------------------ 3
     nb.md(r"""
 ## 3 · The filler: "let me check that…"
-A tool can take a second or two (a real database, a real shipping API). On the phone, **silence feels broken**. The fix: as soon as the AI decides to use a tool, say something short.
+**The problem.** A tool can take a second or two (a real database, a real shipping API). In a chat window the user sees a spinner. On the phone there's nothing to see, and **silence feels broken**: callers say "hello? are you there?"
+
+**The idea.** Do what a human support agent does. As soon as the AI decides to use a tool, say something short ("let me check that for you") while the tool runs. That's the cyan arrow in the tool-call picture above.
 
 Pipecat services have **events**. `on_function_calls_started` fires the moment the AI decides to call a tool, so we use it to make the TTS say a filler line. This time we **listen** to the result.
 """)
@@ -193,9 +218,13 @@ You hear **"Let me check that for you."** first, then the real answer.
     # ------------------------------------------------------------------ 4
     nb.md(r"""
 ## 4 · Flows: a conversation in steps
-So far the bot has **one** set of instructions and **all** its tools for the whole call. That's fine for short chats, but real support calls follow a plan:
+**The problem.** So far the bot has **one** set of instructions and **all** its tools for the whole call. That's fine for short chats. But a real support line has many tasks (orders, returns, stock, store hours, transfers), each with its own rules. Put all of that in one prompt and the LLM starts mixing them up: it skips the identity check, or calls the refund tool while still greeting.
+
+**The idea.** Real support calls follow a plan:
 
 **greet → find out what they need → help with it → wrap up**
+
+So split the call into **steps**, and give each step **only** the instructions and tools it needs. Moving to the next step is itself a tool call, so the LLM decides *when* to move on, but you decide *where* it can go. This is a **state machine**, and in Pipecat it's called a **Flow**.
 
 **Pipecat Flows** (built into Pipecat since 1.5) lets you write that plan as **nodes**. Each node has:
 
@@ -209,8 +238,8 @@ So far the bot has **one** set of instructions and **all** its tools for the who
 
 A Flow function is like a tool, with two differences: its first argument is the **`flow_manager`** (not `params`), and it **returns** two things: a result for the AI, and **the next node** (or `None` to stay).
 """)
-    nb.code(r'''draw_pipeline(["greet", "order_help", "goodbye"], title="Our flow: three nodes",
-              notes=["ask what they need", "look up the order", "thank them, hang up"])''')
+    nb.video("s2v11_flows", "Flows: the call as a map of steps")
+    nb.diagram("flow_nodes")
     nb.code(r'''from pipecat.flows import FlowManager, NodeConfig
 
 async def caller_has_order(flow_manager: FlowManager, order_number: str):
@@ -295,6 +324,7 @@ You can see the call move **greet → order_help → goodbye**, each step with i
 
 | Idea | In one sentence |
 |---|---|
+| **Why** | the LLM forgets, can't see your data, and gets confused by too much at once: memory, tools and Flows fix each one |
 | **`LLMContext`** | the whole conversation, re-read by the LLM every turn; that's its memory |
 | **Context aggregators** | `user_agg` adds what the caller said and triggers the LLM; `assistant_agg` saves what the bot actually said |
 | **Tool** | `async def tool(params, ...)` with a good docstring; give it via `LLMContext(tools=[...])`; reply with `params.result_callback(...)` |

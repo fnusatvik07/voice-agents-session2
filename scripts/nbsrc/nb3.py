@@ -21,7 +21,14 @@ You need the keys in `session2/.env`: `OPENAI_API_KEY`, `ASSEMBLYAI_API_KEY`, `C
     # ------------------------------------------------------------------ 1
     nb.md(r"""
 ## 1 · What is a service?
-A **service** is simply a **processor that talks to an AI company over the internet**. It follows the same rules as the processors you wrote in Notebook 1: frames in, frames out.
+**The problem.** Listening, thinking and speaking are done by big AI models that run on other companies' computers: AssemblyAI, OpenAI, Cartesia. Each company has its own API, its own message format and its own way of streaming. You don't want that mess inside your agent's logic, and you want to be able to switch companies.
+
+**The idea.** Wrap each company in a **processor**. A **service** is simply a **processor that talks to an AI company over the internet**. On the outside it follows exactly the same rules as the processors you wrote in Notebook 1: frames in, frames out. On the inside it keeps **one open connection** to the company for the whole call, sends your frames over it as they arrive, and turns the answers that stream back into new frames.
+""")
+    nb.video("s2v07_what_is_a_service", "what a service is")
+    nb.diagram("service_anatomy")
+    nb.md(r"""
+Because the outside is always "frames in, frames out", the pipeline doesn't care which company is inside. That is why swapping a provider is a one-line change (section 7).
 
 | Job | Service class | Frames in | Frames out |
 |---|---|---|---|
@@ -80,18 +87,22 @@ play(voice.audio, voice.sample_rate)''')
     nb.md(r"""
 What came out of the service:
 - `TTSStartedFrame`, then **many** `TTSAudioRawFrame`s (the voice, a small piece at a time), then `TTSStoppedFrame`.
-- The audio arrives in pieces **while it's being made**, so in a real call the caller hears the first words before the last ones exist. That's the streaming from Session 1.
-- The maths from Session 1 still works: 24,000 measurements a second × 2 bytes = 48,000 bytes per second of voice.
+- The audio arrives in pieces **while it's being made**, so in a real call the caller hears the first words before the last ones exist. That is **streaming**, and it's why the bot can start talking quickly.
+- Digital audio is just a list of numbers: the height of the sound wave, measured many times a second. Here it's 24,000 measurements a second, 2 bytes each, so 48,000 bytes per second of voice. Divide the bytes by 48,000 and you get the seconds above.
 """)
 
     # ------------------------------------------------------------------ 3
     nb.md(r"""
 ## 3 · THINK: a question → a reply (OpenAI)
-The LLM doesn't just get one sentence: it gets **the whole conversation so far**. Pipecat keeps the conversation in an **`LLMContext`**: a list of messages, like a chat history.
+**The problem.** An LLM has **no memory**: every request starts from nothing. If you only sent it the caller's latest sentence ("yes, the large one"), it would have no idea what "the large one" means.
 
-Two helpers come with it: the **context aggregators**.
-- The **user aggregator** (before the LLM) adds what the user said to the context, then asks the LLM to reply.
+**The idea.** Keep the **whole conversation so far** in one list, and send all of it every time. Pipecat calls that list the **`LLMContext`**: a list of messages, like a chat history.
+
+Two processors keep it up to date, the **context aggregators**:
+- The **user aggregator** (before the LLM) collects what the caller said, adds it to the context, then asks the LLM to reply.
 - The **assistant aggregator** (at the very end) adds what the bot said to the context, so the next turn remembers it.
+
+Why "aggregator"? Because the words arrive in **pieces** (many transcription frames, many `LLMTextFrame`s). The aggregators **gather the pieces** into one complete message before saving it.
 """)
     nb.code(r'''from pipecat.frames.frames import LLMRunFrame, LLMFullResponseEndFrame
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -132,7 +143,7 @@ show_frames(w)''')
 | `LLMRunFrame()` | Means "LLM, reply to the conversation now". In a real call the user aggregator sends this by itself when the caller finishes speaking. |
 | `until=...LLMFullResponseEndFrame` | Our helper stops the pipeline once the whole reply has gone past. |
 
-The reply arrived as `LLMFullResponseStartFrame`, then **many** `LLMTextFrame`s (a few words each; the table joins them into one line), then `LLMFullResponseEndFrame`. That's Session 1's `agent_chunk` … `agent_end`.
+The reply arrived as `LLMFullResponseStartFrame`, then **many** `LLMTextFrame`s (a few words each; the table joins them into one line), then `LLMFullResponseEndFrame`. The start and end frames are like brackets: they tell the later stages "a reply begins here" and "that was the whole reply".
 
 And the **assistant aggregator** saved the reply into the conversation:
 """)
@@ -143,6 +154,8 @@ And the **assistant aggregator** saved the reply into the conversation:
     nb.md(r"""
 ## 4 · THINK → SPEAK: the reply, spoken
 Put the TTS service **after** the LLM. The `LLMTextFrame`s flow straight into it, and it starts speaking **as soon as it has the first sentence**, not after the whole reply.
+
+Why the first *sentence*, and not the first word? A voice needs to know where the sentence is going to sound natural: the rise of a question, the pause at a comma. So the TTS service gathers words until a sentence ends, then sends that sentence off while the LLM is still writing the next one.
 """)
     nb.md(callout("warn", "A service object belongs to <b>one</b> pipeline run: when the pipeline ends, the service closes its connection. So each section below creates a <b>fresh</b> service. In a real agent this happens naturally: every call builds its own pipeline."))
     nb.code(r'''from pipecat.frames.frames import TTSStoppedFrame
@@ -164,13 +177,15 @@ await run([user_agg, llm, tts, w, voice, assistant_agg], frames=[LLMRunFrame()],
 frame_timeline(w, "The LLM writes and the TTS speaks, overlapping in time")
 play(voice.audio, voice.sample_rate)''')
     nb.md(r"""
-In the timeline, the voice (`TTSAudioRawFrame`) starts **before** the text has finished: the two services work at the same time. This is the streaming that makes a Sandwich agent feel fast.
+In the timeline, the voice (`TTSAudioRawFrame`) starts **before** the text has finished: the two services work at the same time. This overlap is what makes a voice agent feel fast: the caller hears the first sentence while the rest of the reply is still being written.
 """)
 
     # ------------------------------------------------------------------ 5
     nb.md(r"""
 ## 5 · LISTEN: a recording → words (AssemblyAI)
-Now the other end. We play one of Session 1's customer recordings into the pipeline **exactly like a live microphone**: one `InputAudioRawFrame` of 0.1 s (3,200 bytes) every 0.1 s.
+Now the other end. We play a recording of a customer into the pipeline **exactly like a live microphone**: one `InputAudioRawFrame` of 0.1 s (3,200 bytes) every 0.1 s.
+
+Speech-to-text also streams: the service sends each piece to AssemblyAI the moment it arrives, so the words are ready almost as soon as the caller stops, instead of only starting to transcribe at the end.
 """)
     nb.code(r'''from pipecat.frames.frames import InputAudioRawFrame
 from pipecat.services.assemblyai.stt import AssemblyAISTTService
@@ -199,15 +214,22 @@ show_frames(w)''')
 | `InputAudioRawFrame(audio=piece, sample_rate=rate, num_channels=1)` | One piece of voice: the bytes, how many measurements a second (16,000), and mono. In a real call, the **transport** makes these frames from the microphone. |
 | `feed=microphone` | Our feeder runs at the same time as the pipeline (Notebook 2, section 2). |
 
-The table shows `InterimTranscriptionFrame` updating while the voice was still arriving ("so far I heard…"; the table keeps only the latest), then one `TranscriptionFrame` with the final words. That's Session 1's `stt_chunk` and `stt_output`.
+The table shows `InterimTranscriptionFrame` updating while the voice was still arriving ("so far I heard…"; the table keeps only the latest), then one `TranscriptionFrame` with the final words.
+
+Why two kinds? **Interim** guesses arrive fast but can change ("I scream" → "ice cream") as more audio comes in. They're useful for noticing that the caller is talking. The **final** transcription is what gets added to the conversation.
 """)
     nb.code(r'''frame_timeline(w, "Voice pieces in; guesses while it plays; the final words at the end")''')
 
     # ------------------------------------------------------------------ 6
     nb.md(r"""
 ## 6 · All three together: one complete voice turn
-Now the whole Sandwich, exactly as a real agent wires it: **voice in → LISTEN → THINK → SPEAK → voice out**. The only thing missing is a real microphone and speaker (that's the transport, Notebook 6).
+Now the whole chain, exactly as a real agent wires it: **voice in → LISTEN → THINK → SPEAK → voice out**. This is called the **cascade** (or "sandwich"): speech-to-text and text-to-speech wrapped around a text LLM. The only thing missing is a real microphone and speaker (that's the transport, Notebook 6).
 
+Here is every stage, the frames that leave it, and how the two aggregators share the conversation:
+""")
+    nb.video("s2v08_one_voice_turn", "one voice turn, frame by frame")
+    nb.diagram("voice_turn_frames")
+    nb.md(r"""
 One new piece: **`vad_analyzer=SileroVADAnalyzer()`**. The user aggregator uses it to notice speech starting and stopping, so it knows **when the caller has finished** and it's time to ask the LLM. Notebook 5 is all about this.
 """)
     nb.code(r'''from pipecat.audio.vad.silero import SileroVADAnalyzer
@@ -247,14 +269,14 @@ Follow the table:
 3. `LLMContextUserTurnFrame`: the user aggregator added the sentence to the conversation and asked the LLM.
 4. `LLMFullResponseStartFrame` … `TTSStartedFrame` … `TTSStoppedFrame`: the reply, written and spoken.
 
-You built a complete voice turn in about 10 lines of Pipecat, the same work that took Session 1's whole `main.py`.
+You built a complete voice turn in about 10 lines of Pipecat. Each line in the pipeline list is one job, and the frames between them are exactly the ones in the picture above.
 """)
     nb.md(callout("idea", "Notice what's <b>not</b> in this pipeline: the user's words never appear as a separate step. The user aggregator collects them, and the LLM reads the whole <code>LLMContext</code>. That's why the bot remembers earlier turns."))
 
     # ------------------------------------------------------------------ 7
     nb.md(r"""
 ## 7 · Swapping a service: one line
-Because every service follows the same frames-in, frames-out rules, **changing company means changing one line**. Here's the same sentence spoken by OpenAI's text-to-speech (the Cedar voice from Session 1's videos) instead of Cartesia:
+Because every service follows the same frames-in, frames-out rules, **changing company means changing one line**. Here's the same sentence spoken by OpenAI's text-to-speech (its "cedar" voice) instead of Cartesia:
 """)
     nb.code(r'''from pipecat.services.openai.tts import OpenAITTSService
 
@@ -279,6 +301,7 @@ The pipeline line `Pipeline([stt, user_agg, llm, tts, ...])` never changes.
 
 | Idea | In one sentence |
 |---|---|
+| **Why services** | each AI company's API is hidden inside a processor, so the pipeline only ever sees frames |
 | **Service** | a processor that talks to an AI company; same frames-in, frames-out rules |
 | **SPEAK** | text frames → `TTSStartedFrame`, `TTSAudioRawFrame` × many, `TTSStoppedFrame` |
 | **THINK** | `LLMContext` → `LLMFullResponseStartFrame`, `LLMTextFrame` × many, `LLMFullResponseEndFrame` |

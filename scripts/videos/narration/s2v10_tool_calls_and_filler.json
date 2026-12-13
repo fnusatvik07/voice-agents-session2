@@ -1,0 +1,9 @@
+{"voice": "cedar", "lines": [
+"An AI model is clever, but it has never seen your data. So how does it look up a customer's order?",
+"A caller asks, where is my order 1042? The AI has no way to see your order database. If it answers anyway, it's just guessing.",
+"So here's the trick. The AI doesn't run anything itself. It asks you to. It says: please run order underscore status, with order number 1042.",
+"Your own Python function runs, looks in your data, and finds the order. It's a normal function, nothing magic.",
+"Your function hands the result back. Pipecat adds it to the conversation as a tool message, so the AI can read it.",
+"Now the AI answers from real data: it shipped, and it arrives Friday.",
+"There's one problem, though. A lookup can take a second or two. On the phone, there's nothing to look at, so the caller hears silence, and says, hello, are you there?",
+"The fix is what a human agent does. The moment the AI picks a tool, the on function calls started event fires, and the bot says: Let me check that for you. The caller knows we're working on it."]}

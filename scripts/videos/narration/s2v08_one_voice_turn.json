@@ -1,0 +1,8 @@
+{"voice":"cedar","lines":[
+"Let's follow one complete voice turn, from the caller's voice to the bot's answer.",
+"Here is the cascade. The caller's voice enters speech to text. Out comes a TranscriptionFrame, through the user aggregator to the LLM, which writes LLMTextFrames. The TTS makes audio frames, the output plays them, and the assistant aggregator wraps up.",
+"But the LLM has no memory. It only knows what you send it each time. So the two aggregators share one LLMContext: the conversation so far. That shared list is the bot's memory.",
+"The user aggregator collects the caller's words, adds them to the context, and tells the LLM: reply now.",
+"The assistant aggregator sits at the very end. It saves what the bot actually said, so the next turn remembers it.",
+"And here is why it feels fast. The TTS does not wait for the LLM to finish. As soon as the first sentence is written, it starts speaking, while the LLM is still writing the next one. That overlap is what makes a voice agent quick."
+]}

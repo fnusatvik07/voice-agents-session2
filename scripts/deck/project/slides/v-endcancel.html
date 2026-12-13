@@ -1,0 +1,16 @@
+<section id="v-endcancel">
+<p class="kicker think">3 · Pipelines and workers · Video</p>
+<h2>Two ways to stop a pipeline</h2>
+<div class="vrow">
+<img class="vid" src="/_blob/46b6a66241ef7772cb0a03071d7260de" data-video="/_blob/70726d273b59fad3553b97cebeaead3d" data-video-sound="on" data-video-loop="off" data-video-start="click" alt="Animation: eight words queued; EndFrame waits in line and all eight are processed; CancelFrame jumps to the front and only three get through.">
+<div class="side">
+<p class="label">What to notice</p>
+<div class="step"><p class="n">1</p><p>Queue eight words, then stop the pipeline two ways.</p></div>
+<div class="step"><p class="n">2</p><p>EndFrame waits its turn: all eight words are processed.</p></div>
+<div class="step"><p class="n">3</p><p>CancelFrame jumps the queue: only three words.</p></div>
+<p class="takeaway">End when the bot should finish its goodbye. Cancel when the caller hung up.</p>
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>17</p></div>
+<aside>EndFrame is a control frame, so it waits at the back of the queue: a polite goodbye. CancelFrame is a system frame, so it jumps to the front and everything waiting is dropped. When to use which: end when the conversation is over, cancel when the caller hung up, because nobody is listening. Run section 3 of notebook 2 after this.</aside>
+</section>

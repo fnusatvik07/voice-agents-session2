@@ -12,18 +12,62 @@ def build():
 4. **How to write your own processor**, line by line.
 5. **Your first pipeline**: processors joined together, with every frame made visible.
 
-## Where this fits
-In Session 1 we built a voice agent by hand: **messages** (`stt_output`, `agent_chunk`, `tts_chunk`) travelled through three **stages** (`_stt_stream`, `_agent_stream`, `_tts_stream`).
-Pipecat is the same idea as a framework, with different names:
-
-| Session 1 (by hand) | Pipecat |
-|---|---|
-| a message | a **frame** |
-| a stage | a **processor** |
-| `pipeline = A \| B \| C` | `Pipeline([a, b, c])` |
-
-So everything in this notebook should feel familiar. It is just the "official" version.
+Before any code, we need the **why**: what problem frames and pipelines solve. Once you see the problem, the design of Pipecat feels obvious.
 """)
+    nb.md(r"""
+## The big picture: what does a voice agent actually do?
+Think about a phone call with a person. While you talk, they are **listening**. When you stop, they **think** and **answer**. If you cut in, they **stop talking** and listen again. All of this happens continuously and overlaps.
+
+A voice agent has to do the same jobs, with software:
+""")
+    nb.diagram("voice_agent_jobs")
+    nb.md(r"""
+| Job | What it means | The tool that does it |
+|---|---|---|
+| **hear** | the caller's voice arrives as a stream of tiny audio pieces (every 20 ms on a phone line) | the **transport** (browser, phone line) |
+| **listen** | turn sound into words | **STT**: speech-to-text (AssemblyAI, Deepgram…) |
+| **think** | decide what to say, maybe look something up | an **LLM** (OpenAI, Claude, Gemini…) plus **tools** |
+| **speak** | turn words into sound | **TTS**: text-to-speech (Cartesia, ElevenLabs…) |
+| **play** | send that sound back to the caller | the **transport** again |
+| **turn-taking** | has the caller *finished*, or just paused for breath? | **VAD** and **Smart Turn** |
+| **interruptions** | the caller talked over the bot: stop, now | an **interruption** signal |
+
+### Why not just call three functions?
+The obvious first attempt is one line of code:
+
+```python
+reply_audio = tts(llm(stt(recording)))      # listen, then think, then speak
+```
+
+It works, but it makes a terrible phone call:
+
+1. **It's slow.** Each step waits for the **whole** result of the one before. The caller sits in silence while all three finish.
+2. **It can't be interrupted.** Once the function runs, nothing can stop it half-way.
+3. **It can't do two things at once.** It can't listen for an interruption *while* it speaks.
+""")
+    nb.video("s2v01_why_frames", "why Pipecat is built on frames")
+    nb.diagram("waiting_vs_streaming")
+    nb.md(r"""
+The fix is to **stop passing whole results around**. Instead:
+- cut everything into **small pieces**: a few milliseconds of audio, a few words of text;
+- give every job its **own stage** that handles pieces **as they arrive**, so all stages work at the same time;
+- send **signals** (like "the caller interrupted") through the same channel as the content, so every stage hears them immediately.
+
+That is exactly what Pipecat is built on:
+
+| The idea | Pipecat's name | Where you learn it |
+|---|---|---|
+| a small piece of content, or a signal | a **frame** | this notebook |
+| a stage that does one job | a **processor** (`FrameProcessor`) | this notebook |
+| the stages, joined in order | a **pipeline** (`Pipeline`) | this notebook |
+| the engine that runs a pipeline | a **worker** and a **runner** | Notebook 2 |
+| the stages that call AI companies | **services** (STT, LLM, TTS) | Notebook 3 |
+| the conversation's memory, tools, plans | **context**, **tools**, **Flows** | Notebook 4 |
+| deciding who speaks when | **turn strategies**, **interruptions** | Notebook 5 |
+| the ears and mouth | a **transport** | Notebook 6 |
+""")
+    nb.diagram("pipeline_flow")
+    nb.md(callout("analogy", "An <b>assembly line</b>. Parts (frames) ride a conveyor belt through workstations (processors). Each station does one job to the parts it recognises and lets everything else ride past. Stations work at the same time, so the first finished product comes out long before the last part goes in. And a red alarm (a system frame) can stop the whole line instantly."))
     nb.md(r"""
 ## 0 · Setup
 Run this cell first. It loads your API keys (not needed today), hides Pipecat's chatty logs, and loads a few helpers we wrote for these notebooks (`pipecat_helpers.py`). The helpers only *show* what Pipecat does; they don't change how it works.
@@ -33,10 +77,18 @@ Run this cell first. It loads your API keys (not needed today), hides Pipecat's 
     # ------------------------------------------------------------------ 1
     nb.md(r"""
 ## 1 · What is a frame?
-A **frame** is a small Python object that travels through the pipeline. It has two things:
-- a **type** (its class name), which says *what it is*: some text, a piece of audio, "the user started speaking", "stop"…
-- **data**: whatever it carries, for example the text itself.
+**The problem it solves.** The stages of a voice agent pass very different things to each other: raw audio, partial transcripts, words of a reply, tool calls, and signals such as "the caller started talking" or "stop". If every stage invented its own format, you could never plug one stage into another.
 
+**The idea.** Put *everything* in one standard envelope: the **frame**. A frame is a small Python object with:
+- a **type** (its class name) that says *what it is*: some text, a piece of audio, "the user started speaking", "stop"…
+- **data**: whatever it carries, for example the text itself;
+- an **id** and **name** that Pipecat adds, so you can follow one frame through the logs.
+
+Because every stage speaks "frames", any stage can be connected to any other.
+""")
+    nb.video("s2v02_frames_and_kinds", "frames, and the three kinds")
+    nb.diagram("frame_anatomy")
+    nb.md(r"""
 Let's make one. `TextFrame` is the simplest frame there is: it carries some text.
 """)
     nb.code(r'''from pipecat.frames.frames import TextFrame      # import the frame class
@@ -54,20 +106,29 @@ print("id   :", frame.id)                          # …and a unique id number''
 | `TextFrame("can I get a sandwich?")` | Creates the frame. A frame is a Python **dataclass**: a simple object that holds data. |
 | `frame.text` | The data this frame carries. Different frame types carry different data: audio frames have `.audio`, transcription frames have `.text` and `.user_id`, and so on. |
 | `frame.name`, `frame.id` | Added automatically. Handy when you're following one frame through the pipeline in the logs. |
+
+Some frames carry content. Others carry **no data at all**: their type *is* the message. `UserStartedSpeakingFrame` simply means "the caller began talking", and `EndFrame` means "finish, then stop".
 """)
+    nb.diagram("frame_examples")
 
     # ------------------------------------------------------------------ 2
     nb.md(r"""
 ## 2 · The three kinds of frames
-Every frame belongs to one of **three kinds**. The kind decides **what happens to the frame when the user interrupts the bot**: the single most important behaviour in a voice agent.
+**The problem it solves.** Imagine the bot is half-way through a long answer and the caller says *"stop, wrong order"*. Two things must happen at once:
+- the rest of the bot's answer, already queued up in the pipeline, must be **thrown away**, or the bot keeps talking over the caller;
+- the caller's own voice must **never** be thrown away, or the bot misses what they said.
 
-| Kind | What it's for | Examples | When the user interrupts |
+So the pipeline must treat frames differently depending on what they are. Pipecat does this by putting every frame into one of **three kinds**:
+""")
+    nb.diagram("three_kinds")
+    nb.md(r"""
+| Kind | What it's for | Examples | When the caller interrupts |
 |---|---|---|---|
-| **System frame** | urgent signals | `StartFrame`, `InputAudioRawFrame` (the user's voice), `InterruptionFrame`, `UserStartedSpeakingFrame` | **kept**: they jump the queue and are handled immediately |
+| **System frame** | urgent signals, and the caller's voice | `StartFrame`, `InputAudioRawFrame` (the caller's voice), `InterruptionFrame`, `UserStartedSpeakingFrame` | **kept**: they jump the queue and are handled immediately |
 | **Data frame** | the content | `TextFrame`, `TranscriptionFrame`, `LLMTextFrame`, `TTSAudioRawFrame` (the bot's voice) | **thrown away** if still waiting |
-| **Control frame** | instructions about the flow | `EndFrame`, `LLMFullResponseStartFrame`, `TTSStartedFrame` | **thrown away** if still waiting |
+| **Control frame** | instructions about the flow, in order with the content | `LLMFullResponseStartFrame`, `TTSStartedFrame`, `EndFrame` | **thrown away** if still waiting, except a few marked *uninterruptible*, such as `EndFrame` |
 
-Why? Imagine the bot is half-way through a long answer and the user says *"stop, wrong order"*. The rest of the answer (data frames still waiting in the queues) must be thrown away immediately, but the user's own voice (system frames) must never be lost. Notebook 2 shows this happening.
+Notebook 2 shows an interruption happening, frame by frame.
 
 Let's check the kind of a few real frames:
 """)
@@ -97,34 +158,41 @@ pd.DataFrame([(type(f).__name__, kind_of(f), detail_of(f)) for f in examples],
     # ------------------------------------------------------------------ 3
     nb.md(r"""
 ## 3 · The frames of one voice call
-Here are the main frames you'll see in a real voice agent, **in the order they happen** during one turn. You don't need to memorise them; come back to this table whenever you meet a new frame.
+Here are the main frames you'll see in a real voice agent, **in the order they happen** during one turn, labelled with the job that produces them. You don't need to memorise them; come back to this table whenever you meet a new frame.
 
-| Order | Frame | Made by | Means | Session 1 name |
+| Order | Job | Frame | Made by | Means |
 |---|---|---|---|---|
-| 1 | `StartFrame` | Pipecat | the pipeline is starting | — |
-| 2 | `InputAudioRawFrame` × many | the transport | a small piece of the caller's voice | voice piece |
-| 3 | `UserStartedSpeakingFrame` | turn detection | the caller started talking | — |
-| 4 | `InterimTranscriptionFrame` × many | STT | "so far I heard…" | `stt_chunk` |
-| 5 | `TranscriptionFrame` | STT | the final words | `stt_output` |
-| 6 | `UserStoppedSpeakingFrame` | turn detection | the caller has finished | — |
-| 7 | `LLMFullResponseStartFrame` | LLM | the reply begins | — |
-| 8 | `LLMTextFrame` × many | LLM | a few words of the reply | `agent_chunk` |
-| 9 | `FunctionCallInProgressFrame` | LLM | the AI is using a tool | `tool_call` |
-| 10 | `LLMFullResponseEndFrame` | LLM | the reply is complete | `agent_end` |
-| 11 | `TTSStartedFrame` → `TTSAudioRawFrame` × many → `TTSStoppedFrame` | TTS | the bot's voice | `tts_chunk` |
-| 12 | `BotStartedSpeakingFrame` / `BotStoppedSpeakingFrame` | the transport | the caller is hearing the bot | — |
-| 13 | `EndFrame` | you, or Pipecat | finish everything and stop | — |
+| 1 | — | `StartFrame` | Pipecat | the pipeline is starting |
+| 2 | hear | `InputAudioRawFrame` × many | the transport | a small piece of the caller's voice |
+| 3 | turn-taking | `UserStartedSpeakingFrame` | turn detection | the caller started talking |
+| 4 | listen | `InterimTranscriptionFrame` × many | STT | "so far I heard…" (a guess that keeps improving) |
+| 5 | listen | `TranscriptionFrame` | STT | the final words |
+| 6 | turn-taking | `UserStoppedSpeakingFrame` | turn detection | the caller has finished: time to reply |
+| 7 | think | `LLMFullResponseStartFrame` | LLM | the reply begins |
+| 8 | think | `LLMTextFrame` × many | LLM | a few words of the reply |
+| 9 | think | `FunctionCallInProgressFrame` | LLM | the AI is using a tool |
+| 10 | think | `LLMFullResponseEndFrame` | LLM | the reply is complete |
+| 11 | speak | `TTSStartedFrame` → `TTSAudioRawFrame` × many → `TTSStoppedFrame` | TTS | the bot's voice, piece by piece |
+| 12 | play | `BotStartedSpeakingFrame` / `BotStoppedSpeakingFrame` | the transport | the caller is hearing the bot |
+| 13 | — | `EndFrame` | you, or Pipecat | finish everything and stop |
+
+Notice the pattern: every job **streams**. Audio comes in many pieces, the transcript arrives as guesses before the final words, the reply arrives a few words at a time, and the voice goes out in pieces. Nothing waits for "the whole thing".
 """)
 
     # ------------------------------------------------------------------ 4
     nb.md(r"""
 ## 4 · What is a processor?
-A **processor** is a stage in the pipeline. It does one job:
-1. it **receives** frames, one at a time;
-2. it decides what to do with each one;
-3. it **pushes** frames to the next processor.
+**The problem it solves.** A voice agent has many jobs, and you want to change them independently: try a different speech-to-text company, add a profanity filter, log every reply. If all the jobs were tangled together in one big function, every change would risk breaking everything else.
 
-Every part of a voice agent is a processor: the speech-to-text service, the LLM, the text-to-speech service, even the microphone and speaker connections. And you can write your own.
+**The idea.** Give every job its own small box with **the same shape**: frames go in, frames come out. That box is a **processor**. Each one:
+1. **receives** frames, one at a time, from its queue;
+2. **decides** what to do with each one: pass it on, change it, add new frames, or drop it;
+3. **pushes** frames to the next processor.
+""")
+    nb.video("s2v03_inside_a_processor", "inside a processor")
+    nb.diagram("processor_anatomy")
+    nb.md(r"""
+Because every processor has the same shape, they snap together in any order, and you can test one on its own. Every part of a voice agent is a processor: the speech-to-text service, the LLM, the text-to-speech service, even the microphone and speaker connections. And you can write your own.
 
 Here is the smallest useful processor: it turns all text into CAPITALS and passes everything else on untouched.
 """)
@@ -156,12 +224,14 @@ Line by line:
 | `await self.push_frame(loud, direction)` | Sends a frame to the **next** processor, in the same direction it was going. |
 | `else: await self.push_frame(frame, direction)` | Passes on every frame we don't care about. **If you forget this, those frames stop here**, including `EndFrame`, and the pipeline never finishes. |
 """)
-    nb.md(callout("idea", "These are the same three rules as Session 1: <b>pass everything on</b>, <b>react to the frames you care about</b>, <b>add your own</b>. Every processor in Pipecat, including the AI services, follows them."))
+    nb.md(callout("idea", "Every processor follows three rules: <b>pass on everything you don't handle</b>, <b>react to the frames you care about</b>, and <b>push your own frames</b> when you have something to say. The AI services you'll meet in Notebook 3 are just processors that follow these rules too."))
 
     # ------------------------------------------------------------------ 5
     nb.md(r"""
 ## 5 · Your first pipeline
-A **pipeline** is a list of processors in order. Frames enter on the left and flow to the right.
+**The idea.** A **pipeline** is a list of processors, in order. Pipecat links each one to the next, so whatever one processor pushes becomes the input of the next. Frames enter on the left and flow to the right. **The order of the list is the order of the work.**
+
+You never call a processor yourself. You put frames in at the start, and the pipeline delivers them, stage by stage, with every stage running at the same time.
 
 We'll put our `Shout` processor first, then a **watch**: one of our helpers that records every frame passing through it (and passes it on unchanged), so we can see what happened.
 """)
@@ -230,6 +300,40 @@ show_frames(w)''')
     nb.md(r"""
 One sentence went in. `SplitWords` turned it into **7** frames, `NoCheese` dropped one ("cheese"), and `Shout` made the other 6 into CAPITALS.
 
+But wait: the table only shows the **finished** result. Where did the splitting and the dropping happen? We can't see them, because **a watch is just another processor at one place in the line**. It records only the frames that *reach* it. Ours sits at the very end:
+
+```
+SplitWords → NoCheese → Shout → watch      ← sees only what comes out of the end
+```
+
+It's like a camera at the end of an assembly line: it films the finished products, not the work done at each station.
+
+To see what **each** processor outputs, put a watch **after each one**. Every watch passes frames on unchanged, so adding them doesn't change the result:
+""")
+    nb.code(r'''w_in    = watch("① what goes in")
+w_split = watch("② after SplitWords")
+w_nocheese = watch("③ after NoCheese")
+w_shout = watch("④ after Shout")
+
+await run([w_in, SplitWords(), w_split, NoCheese(), w_nocheese, Shout(), w_shout],
+          frames=[TextFrame("a turkey sandwich with swiss cheese please"), EndFrame()])
+
+show_stages(w_in, w_split, w_nocheese, w_shout)     # one column per watch, side by side''')
+    nb.md(r"""
+Now read the table **column by column, left to right**, and you can see each processor's work:
+
+| Column | What it shows |
+|---|---|
+| ① what goes in | one `TextFrame` with the whole sentence |
+| ② after `SplitWords` | **7** frames, one per word: frames were **added** |
+| ③ after `NoCheese` | **6** frames: `'cheese'` is gone, the frame was **dropped** |
+| ④ after `Shout` | the same 6, in CAPITALS: frames were **changed** |
+
+`StartFrame` and `EndFrame` appear in **every** column: each processor passed them on untouched, because they aren't text (rule 2: pass on what you don't handle).
+""")
+    nb.md(callout("idea", "A watch shows you <b>one point</b> in the pipeline, not the whole pipeline. To see where something changes, put watches on both sides of it. In Notebook 2 you'll meet <b>observers</b>, which see every hop between every processor without you adding anything to the pipeline."))
+    nb.md(r"""
+
 **The order in the list is the order of the work.** Swap `NoCheese` and `Shout` and "cheese" would arrive as "CHEESE"; `NoCheese` still catches it because it lower-cases the text before checking. Try it.
 """)
     nb.md(callout("try", "Change the sentence, or reorder the processors in the list, and run the cell again. Can you make <code>NoCheese</code> stop working? (Hint: put it <i>before</i> <code>SplitWords</code>: then it sees the whole sentence and drops all of it.)"))
@@ -237,10 +341,14 @@ One sentence went in. `SplitWords` turned it into **7** frames, `NoCheese` dropp
     # ------------------------------------------------------------------ 7
     nb.md(r"""
 ## 7 · Frames can also travel backwards (upstream)
-Most frames travel **downstream** (left → right): the user's voice moves towards the AI, the AI's reply moves towards the speaker.
+Most frames travel **downstream** (left → right): the caller's voice moves towards the AI, the AI's reply moves towards the speaker.
 
-Sometimes a later processor needs to tell an **earlier** one something. Example from a real agent: the speaker output (near the end) tells the earlier processors *"the bot has started speaking"*, so turn detection knows the bot is busy. That message travels **upstream** (right → left).
+**The problem.** Sometimes a later stage knows something an earlier stage needs. Only the output at the very end knows *when the caller actually starts hearing the bot*, but turn detection near the start needs to know that, to decide whether the caller is interrupting.
 
+**The idea.** A processor can push a frame **upstream** (right → left), back towards the earlier stages.
+""")
+    nb.diagram("downstream_upstream")
+    nb.md(r"""
 Here a processor at the end sends a frame **back upstream** whenever it sees a question.
 """)
     nb.code(r'''class AnswerBack(FrameProcessor):
@@ -279,6 +387,7 @@ frame_timeline(w, "One sentence, split into words and shouted")''')
 
 | Idea | In one sentence |
 |---|---|
+| **Why frames and pipelines** | a call is a continuous stream that must be handled in small pieces, by stages working at the same time, and must be interruptible |
 | **Frame** | a small object with a type and data; everything in Pipecat travels as frames |
 | **Three kinds** | **system** (urgent, never dropped), **data** (content), **control** (flow); data and control are dropped when the user interrupts |
 | **Processor** | a class with `process_frame()`: receive a frame, react to the ones you care about, `push_frame()` on |

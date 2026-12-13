@@ -1,0 +1,13 @@
+<section id="arch">
+<p class="kicker think">8 · The Acme project</p>
+<h2>How a call travels</h2>
+<div class="arch">
+<div class="row"><div class="nd listen"><b>Caller</b><small>a phone</small></div><p class="ar">→</p><div class="nd "><b>Twilio</b><small>call to WebSocket</small></div><p class="ar">→</p><div class="nd "><b>ngrok</b><small>public address</small></div><p class="ar">→</p><div class="nd "><b>Runner</b><small>port 7860, one per call</small></div><p class="ar">→</p><div class="nd think"><b>Pipeline</b><small>ears, brain, mouth</small></div></div>
+<div class="row2">
+<div class="grp"><p class="gl">Doing the work</p><div class="row"><div class="nd think"><b>Tools</b><small>bots/acme_flow.py</small></div><p class="ar">→</p><div class="nd "><b>SQLite</b><small>store/acme.db</small></div></div></div>
+<div class="grp"><p class="gl">Watching it</p><div class="row"><div class="nd speak"><b>Events</b><small>words, tools, latency</small></div><p class="ar">→</p><div class="nd speak"><b>Dashboard</b><small>port 8091</small></div></div></div>
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>44</p></div>
+<aside>Walk it left to right. The caller dials. Twilio turns the call into a WebSocket of audio. ngrok gives that WebSocket a public address that reaches your laptop. The Pipecat runner on port 7860 starts one pipeline per call. Inside the pipeline, the tools read the SQLite store database. Separately, every event, the words, the tool calls and the delay, is sent to the dashboard. The agent knows nothing about the dashboard page: it only sends events.</aside>
+</section>

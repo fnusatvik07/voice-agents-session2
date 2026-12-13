@@ -1,0 +1,8 @@
+{"voice": "cedar", "lines": [
+"On a phone call, the bot has to answer one question over and over: is somebody speaking right now?",
+"Here's a real recording of a customer ordering a sandwich. When you type, you press Enter. When you talk, there is no Enter key.",
+"So a small model called VAD, voice activity detection, listens to the audio in tiny slices, thirty-two milliseconds each. For every slice, it gives a confidence from zero to one: how sure is it that this is a human voice?",
+"Pipecat uses Silero VAD, and the threshold is zero point seven. Above that line, someone is speaking. Below it, they aren't.",
+"To avoid false alarms, VAD moves through four states. Quiet, then starting, then speaking, then stopping, and back to quiet. A cough or a tiny gap can't flip it, because each change has to last zero point two seconds.",
+"Look closely, though. VAD notices every pause. Even the quick breath after Swiss cheese, and the one after lettuce, make the confidence dip.",
+"That's the limit of VAD. It knows sound from no sound. It can't tell a pause for breath from the end of the sentence. For that, we need something smarter."]}

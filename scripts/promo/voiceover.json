@@ -1,0 +1,124 @@
+{
+ "_about": "Voice-over script and on-screen text for the Session 2 intro. Edit the words here, then run render.py: only changed lines are re-generated (clips are cached by text).",
+ "tts": {
+  "model": "gpt-4o-mini-tts",
+  "voice": "cedar",
+  "instructions": "You are the energetic, warm presenter of a hands-on engineering course, speaking to curious developers. Confident and friendly, like a teacher who is genuinely excited about what they built. Lively pace with real variation in pitch: lift on the key words, a small smile in the voice. Leave natural short pauses between sentences and after each short phrase. Punchy delivery, crisp endings, no sing-song, no announcer voice, never flat and never salesy."
+ },
+ "hook": {
+  "line1": "This call is answered by an AI.",
+  "line2": "We built it in one session."
+ },
+ "call": {
+  "_cuts": "null = automatic: drop the silences and keep everything said. Or give recording seconds to keep, e.g. [[0, 14], [26, 41], [52, 71]]. Target is about 42 s of call in the video.",
+  "cuts": [
+   [
+    0.8,
+    3.1
+   ],
+   [
+    7.0,
+    7.8
+   ],
+   [
+    8.5,
+    11.6
+   ],
+   [
+    12.5,
+    13.4
+   ],
+   [
+    14.6,
+    18.8
+   ],
+   [
+    19.6,
+    23.0
+   ],
+   [
+    25.9,
+    38.3
+   ],
+   [
+    44.6,
+    51.6
+   ],
+   [
+    54.7,
+    57.5
+   ]
+  ],
+  "target_seconds": 42,
+  "placeholder_seconds": 42
+ },
+ "how": [
+  {
+   "id": "c1",
+   "diagram": "pipeline_flow",
+   "title": "Frames flowing through a pipeline",
+   "text": "That was a real phone call. It's built on Pipecat, where audio, text and events all move as frames, flowing through a pipeline."
+  },
+  {
+   "id": "c2",
+   "diagram": "voice_turn_frames",
+   "title": "Listen. Think. Speak.",
+   "text": "Every turn is three jobs. Listen. Think. Speak. Three services you can swap, in one line of code."
+  },
+  {
+   "id": "c3",
+   "diagram": "turn_taking_problem",
+   "title": "Smart Turn knows when you're done",
+   "text": "A turn model called Smart Turn knows when you've finished talking. So the agent waits for you. And if you cut in, it stops."
+  },
+  {
+   "id": "c4",
+   "diagram": "tool_call_loop",
+   "title": "Tools on a real database",
+   "text": "And when it needs a fact, it calls a tool. Orders, stock and returns live in a real database."
+  }
+ ],
+ "learn": {
+  "title": "What you'll learn today",
+  "intro": "Here's what you'll learn today.",
+  "cards": [
+   {
+    "id": "d1",
+    "title": "Frames and pipelines",
+    "sub": "How audio and text flow through a voice agent",
+    "text": "Frames and pipelines. How audio and text flow through an agent."
+   },
+   {
+    "id": "d2",
+    "title": "Real AI services",
+    "sub": "Listen, think and speak with real providers",
+    "text": "Real AI services. Listening, thinking and speaking, with real providers."
+   },
+   {
+    "id": "d3",
+    "title": "Memory, tools and flows",
+    "sub": "An agent that remembers and gets things done",
+    "text": "Memory, tools and flows. An agent that remembers, and gets things done."
+   },
+   {
+    "id": "d4",
+    "title": "Turn-taking and interruptions",
+    "sub": "Talking naturally, without talking over each other",
+    "text": "Turn-taking and interruptions. Talking naturally, without talking over each other."
+   },
+   {
+    "id": "d5",
+    "title": "A real phone number",
+    "sub": "Call it, and talk to what you built",
+    "text": "And a real phone number. Call it, and talk to what you built."
+   }
+  ]
+ },
+ "cta": {
+  "id": "e1",
+  "kicker": "VOICE AGENTS COHORT",
+  "title": "Session 2",
+  "tagline": "Build a voice agent that answers a real phone.",
+  "text": "Voice Agents Cohort. Session 2. Come build one."
+ }
+}

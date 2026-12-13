@@ -1,0 +1,8 @@
+{"voice":"cedar","lines":[
+"A pipeline is a plan, not a program. Think of a kitchen.",
+"A Pipeline is a recipe card. It lists the processors in order: listen, think, speak. But a recipe cooks nothing. Until someone follows it, nothing runs.",
+"The cook is the PipelineWorker. It makes one order from that recipe. It sends the StartFrame, keeps the queues, handles interruptions, and stops when the EndFrame arrives.",
+"And the WorkerRunner is the kitchen manager. It runs one cook or many, and when you press Control C, it stops them all cleanly.",
+"In a real agent, one phone call means one pipeline and one worker. Three calls at once, three workers, and one runner looking after them.",
+"In code, that is three short lines: make the pipeline, give it to a worker, hand the worker to the runner."
+]}

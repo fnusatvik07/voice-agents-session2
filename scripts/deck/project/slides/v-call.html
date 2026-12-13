@@ -1,0 +1,16 @@
+<section id="v-call">
+<p class="kicker s2v">7 · Phone calls · Video</p>
+<h2>What happens when someone dials</h2>
+<div class="vrow">
+<img class="vid" src="/_blob/98590c31963beff0c86960e5177ac7e5" data-video="/_blob/7eb2c3d0987f62635806502b9fba1920" data-video-sound="on" data-video-loop="off" data-video-start="click" alt="Animation: a call reaches Twilio; ngrok gives the laptop a public address; Twilio asks over HTTP, then opens a WebSocket; a serializer converts eight kilohertz audio to sixteen kilohertz and back.">
+<div class="side">
+<p class="label">What to notice</p>
+<div class="step"><p class="n">1</p><p>Twilio gets the call. ngrok reaches your laptop.</p></div>
+<div class="step"><p class="n">2</p><p>An HTTP question first, then one WebSocket for the call.</p></div>
+<div class="step"><p class="n">3</p><p>A serializer converts 8 kHz to 16 kHz and back.</p></div>
+<p class="takeaway">Hang up and the WebSocket closes. The next caller gets a new pipeline.</p>
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>39</p></div>
+<aside>Follow one call. The caller dials a Twilio number. Your laptop has no public address, so ngrok gives it one and tunnels to port 7860. Step one is a quick HTTP question: a call came in, what do I do? The Pipecat runner answers with a WebSocket address. Step two: Twilio opens the WebSocket and audio flows both ways, twenty milliseconds at a time. When the caller hangs up the socket closes and the pipeline is cancelled.</aside>
+</section>

@@ -1,0 +1,8 @@
+{"voice": "cedar", "lines": [
+"Here's a surprise about AI models: on their own, they remember nothing at all.",
+"Say you tell the AI your name is Sam. On the next request, you ask what your name is, and it has no idea. Every request starts from a blank page.",
+"So the memory isn't inside the model. It's a list that we keep, and send again every time. In Pipecat, that list is called the LLM context.",
+"On turn one, the AI reads two messages: what the caller said, and what the bot answered.",
+"On turn two, we send those two again, plus the new ones. Now the AI reads four messages.",
+"On turn three, six messages. The caller asks, what's my name? And because the old messages are right there, the answer is: Sam!",
+"There's a catch. The list only grows, and the AI reads all of it, every turn. A longer call means more to read, so replies get slower and cost more."]}

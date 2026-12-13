@@ -1,0 +1,16 @@
+<section id="v-frames">
+<p class="kicker listen">2 · Frames and processors · Video</p>
+<h2>What actually moves: frames</h2>
+<div class="vrow">
+<img class="vid" src="/_blob/89577a6ab660d209257a5c6ca189ff73" data-video="/_blob/3686109bb13a77d102ca4d6eeadac29b" data-video-sound="on" data-video-loop="off" data-video-start="click" alt="Animation: a labelled parcel is a TranscriptionFrame; reply words wait in a queue while the caller&#x27;s voice, a system frame, jumps to the front; an interruption drops the waiting words.">
+<div class="side">
+<p class="label">What to notice</p>
+<div class="step"><p class="n">1</p><p>A frame has a type, some data and an id.</p></div>
+<div class="step"><p class="n">2</p><p>Audio, transcripts and EndFrame are all frames.</p></div>
+<div class="step"><p class="n">3</p><p>Urgent frames jump the queue and are never dropped.</p></div>
+<p class="takeaway">Three kinds: system, data and control.</p>
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>11</p></div>
+<aside>A frame is a labelled parcel. The label is the type, inside is the data. An EndFrame carries nothing: its type is the whole message. The surprise is the queue. When a caller interrupts, the reply words still waiting must be dropped, but the caller's own voice must never be dropped. That is the whole reason there are three kinds. Next slide shows them.</aside>
+</section>

@@ -1,0 +1,26 @@
+<section id="swap" class="speak">
+<p class="kicker speak">4 · Services</p>
+<h2>Swap a provider in one line</h2>
+<p class="file">📄 <b>notebooks/3_services_listen_think_speak.ipynb</b></p>
+<div class="codewrap">
+<div class="codebox">
+<div class="ln on"><span class="no">1</span><span class="tx"><span class="kw">from</span> pipecat.services.openai.tts <span class="kw">import</span> OpenAITTSService</span><span class="mk">1</span></div>
+<div class="gap">⋮</div>
+<div class="ln on"><span class="no">3</span><span class="tx">tts_openai = OpenAITTSService(</span><span class="mk">2</span></div>
+<div class="ln"><span class="no">4</span><span class="tx">    api_key=os.environ[<span class="st">&quot;OPENAI_API_KEY&quot;</span>],</span></div>
+<div class="ln on"><span class="no">5</span><span class="tx">    settings=OpenAITTSService.Settings(voice=<span class="st">&quot;cedar&quot;</span>),</span><span class="mk">3</span></div>
+<div class="ln"><span class="no">6</span><span class="tx">)</span></div>
+<div class="gap">⋮</div>
+<div class="ln"><span class="no">8</span><span class="tx">pipeline = Pipeline([stt, user_agg, llm, tts, out])   # never changes</span></div>
+</div>
+<div class="callouts">
+<div class="callout"><span class="mk">1</span><p>Import the new company's service.</p></div>
+<div class="callout"><span class="mk">2</span><p>Build it. The only line that changes.</p></div>
+<div class="callout"><span class="mk">3</span><p>Pick its voice. Cartesia becomes OpenAI.</p></div>
+<div class="callout"><span class="mk">4</span><p>The pipeline list stays exactly the same.</p></div>
+
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>23</p></div>
+<aside>Section 7 of notebook 3. The same sentence spoken by Cartesia, then by OpenAI's cedar voice. Only the service line changed. The table of other swaps: Deepgram for AssemblyAI, ElevenLabs for Cartesia, Claude or Gemini for OpenAI. This works because every service obeys the same rule: frames in, frames out. The last line is a sketch of the pipeline list; the real one comes later.</aside>
+</section>

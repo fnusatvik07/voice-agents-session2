@@ -4,6 +4,8 @@ They let the notebooks focus on Pipecat itself:
   watch()          a processor that records every frame passing through it
   show_frames()    those frames as a colour-coded table
   frame_timeline() those frames as a picture over time
+  show_stages()    several watches side by side (one per point in the pipeline)
+  show_video()     open a concept video in your computer's video player
   draw_pipeline()  a picture of a pipeline's boxes
   run()            run a pipeline (optionally until something happens)
   play()           play audio bytes in the notebook
@@ -124,6 +126,41 @@ def frame_timeline(w: FrameWatch, title="Frames over time"):
     ax.legend(loc="lower right", fontsize=9, frameon=False)
     ax.set_title(title, loc="left", fontweight="bold")
     plt.tight_layout(); plt.show()
+
+
+def show_stages(*watches):
+    """Several watches side by side: what each point of the pipeline saw, in order.
+    Put a watch after each processor to see that processor's output."""
+    import pandas as pd
+    from IPython.display import HTML, display
+    cols = {}
+    for w in watches:
+        cols[w.name] = [f"{r['frame']} {r['carries']}".strip() for r in w.rows]
+    n = max(len(v) for v in cols.values())
+    df = pd.DataFrame({k: v + [""] * (n - len(v)) for k, v in cols.items()})
+    sty = (df.style.hide(axis="index")
+           .set_properties(**{"font-family": "monospace", "font-size": "12.5px", "text-align": "left"}))
+    display(HTML(sty.to_html()))
+
+
+def show_video(name: str):
+    """Open one of the concept videos in your computer's own video player (with sound).
+
+    Why not play it inside the notebook? VS Code's notebook player can't reliably play video and
+    sound, so we hand the file to the system player instead: QuickTime on a Mac, the Films & TV app
+    on Windows, the default player on Linux. Close its window when you're done."""
+    import os, subprocess, sys
+    path = ROOT / "assets" / "videos" / f"{name}.mp4"
+    if os.environ.get("NB_BUILD"):                    # building the notebooks: don't pop up 16 players
+        print(f"(video: {path.name})")
+        return
+    if sys.platform == "darwin":
+        subprocess.run(["open", str(path)])
+    elif sys.platform.startswith("win"):
+        os.startfile(str(path))                       # noqa: available on Windows only
+    else:
+        subprocess.run(["xdg-open", str(path)])
+    print(f"▶ Opened {path.name} in your video player. Close its window when you're done.")
 
 
 def draw_pipeline(stages, title="", highlight=None, notes=None):

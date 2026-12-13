@@ -1,0 +1,8 @@
+{"voice": "cedar", "lines": [
+"What happens when your phone line has lots of jobs to do? Let's look at the problem, and the fix.",
+"Imagine one giant prompt, with every tool: orders, stock, returns, refunds, store hours. The AI starts mixing things up. It might even call the refund tool while it's still saying hello.",
+"The fix is to split the call into steps. In Pipecat Flows, each step is called a node. Here: greet, then order help, then goodbye.",
+"Each node has its own task, and only its own tools. Greeting can only look up an order. Order help can only wrap up. Fewer choices means fewer mistakes.",
+"How does the call move forward? A function returns two things: a result for the AI, and the next node. Calling it is what moves the call along.",
+"The flow manager also keeps a state dictionary. Whatever you save in one node, like the order details, is still there in the next.",
+"Finally, the goodbye node has a post action: end conversation. The bot says goodbye, and then the call hangs up."]}

@@ -1,0 +1,16 @@
+<section id="demo">
+<p class="kicker speak">8 · The Acme project · Demo script</p>
+<h2>What we try, in order</h2>
+<table class="tbl tight big">
+<tr><th>Say</th><th>Expect</th></tr>
+<tr><td class="k">"What can I buy?"</td><td>the filler, then three or four kinds of product</td></tr>
+<tr><td class="k">"Where is order 1042?"</td><td>shipped, arriving Friday</td></tr>
+<tr><td class="k">"X200 headphones in white?"</td><td>sold out; offers the black one</td></tr>
+<tr><td class="k">talk over the bot</td><td>it stops; the interruption counter goes up</td></tr>
+<tr><td class="k">"Return my speaker, order 1050"</td><td>the policy, a yes from you, a new return</td></tr>
+<tr><td class="k">"Return something from 1047"</td><td>refused, with the reason and an alternative</td></tr>
+<tr><td class="k">"Can I talk to a person?"</td><td>the call is transferred to a human</td></tr>
+</table>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>51</p></div>
+<aside>Run these in order. Before class: seed the database, start the dashboard, start ngrok and the agent. The first one shows the filler and the list_products tool. The order lookup shows a tool card with its arguments and result. The X200 white is sold out, so the bot should offer black. Interrupt on purpose and watch the counter. Return for order 1050 is allowed and asks for your yes before creating it. The return for 1047 is refused. Last, the transfer. In the browser test the bot explains it cannot transfer and carries on.</aside>
+</section>

@@ -1,0 +1,29 @@
+<section id="code-tool" class="think">
+<p class="kicker think">8 · The Acme project · Tools</p>
+<h2>A tool: <code>order_status</code></h2>
+<p class="file">📄 <b>bots/acme_flow.py</b></p>
+<div class="codewrap">
+<div class="codebox">
+<div class="ln on"><span class="no">80</span><span class="tx"><span class="kw">async def</span> order_status(flow_manager: FlowManager, order_number: str):</span><span class="mk">1</span></div>
+<div class="ln"><span class="no">81</span><span class="tx">    <span class="st">&quot;&quot;</span>&quot;Look up where an order is: its status, items and arrival date. Needs the digits, <span class="kw">not</span> a name.</span></div>
+<div class="gap">⋮</div>
+<div class="ln on"><span class="no">86</span><span class="tx">    order = db.get_order(order_number)</span><span class="mk">2</span></div>
+<div class="ln"><span class="no">87</span><span class="tx">    <span class="kw">if</span> <span class="kw">not</span> order:</span></div>
+<div class="gap">⋮</div>
+<div class="ln on"><span class="no">89</span><span class="tx">        <span class="kw">return</span> {<span class="st">&quot;error&quot;</span>: <span class="st">&quot;No order <span class="kw">with</span> that number.&quot;</span>,</span><span class="mk">3</span></div>
+<div class="gap">⋮</div>
+<div class="ln"><span class="no">92</span><span class="tx">    fields = (<span class="st">&quot;number&quot;</span>, <span class="st">&quot;items&quot;</span>, <span class="st">&quot;status&quot;</span>, <span class="st">&quot;ship_date&quot;</span>, <span class="st">&quot;arrival_date&quot;</span>, <span class="st">&quot;arrival_day&quot;</span>)</span></div>
+<div class="gap">⋮</div>
+<div class="ln on"><span class="no">99</span><span class="tx">    <span class="kw">return</span> result, None</span><span class="mk">4</span></div>
+</div>
+<div class="callouts">
+<div class="callout"><span class="mk">1</span><p>The <b>docstring is the prompt</b> for this tool.</p></div>
+<div class="callout"><span class="mk">2</span><p>One small query. No SQL in the tool.</p></div>
+<div class="callout"><span class="mk">3</span><p>A bad number gets a helpful reason, not silence.</p></div>
+<div class="callout"><span class="mk">4</span><p><b>Result, next node.</b> None means stay put.</p></div>
+
+</div>
+</div>
+<div class="foot"><p>Voice Agents Cohort · Session 2</p><p>46</p></div>
+<aside>The docstring and the type hints become the tool description the AI reads, so the docstring really is the prompt. The tool calls one function in db.py. If the order does not exist, it returns an error plus a what to say hint, so the bot sounds helpful and not stuck. The decorator @tracked above the function times every tool and sends it to the dashboard. Every tool returns a result and the next node, and None means stay where you are.</aside>
+</section>

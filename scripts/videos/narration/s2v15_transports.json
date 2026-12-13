@@ -1,0 +1,8 @@
+{"voice": "cedar", "lines": [
+"So far we have fed frames in by hand. A real agent needs real ears and a real mouth. That's the job of the transport.",
+"A caller might use a browser tab, a phone line, or a mobile app, and each one speaks its own language. The pipeline shouldn't have to care.",
+"So Pipecat puts one component at each end of the pipeline: the transport. It's the ears, and it's the mouth. The middle never knows what's outside.",
+"The first half, transport dot input, takes sound coming in and turns it into frames, input audio raw frames, that every other processor understands.",
+"The second half, transport dot output, takes the bot's audio frames and plays them out as sound, at the right speed. It also reports when the bot starts and stops speaking.",
+"Because of this, you can swap the transport and keep the pipeline. A browser uses Small WebRTC. A phone uses a Twilio WebSocket with a serializer. An app can use Daily or LiveKit. A laptop can use local audio.",
+"One detail matters: the output sits before the assistant aggregator. So only what the caller actually heard is remembered. If they interrupt, only the half they heard is saved."]}

@@ -1,0 +1,8 @@
+{"voice":"cedar","lines":[
+"Listening, thinking and speaking are done by AI models on other companies' computers. How do they plug into a pipeline?",
+"Speech to text, the language model and text to speech all run somewhere else: AssemblyAI, OpenAI, Cartesia. Each has its own API and its own message format. You do not want that mess inside your agent.",
+"The answer is a service. A service is a processor that keeps one open connection, a WebSocket, to the company for the whole call. To the rest of the pipeline it looks like any other processor: frames in, frames out.",
+"Take AssemblyAI for listening. Audio goes out as it arrives: a new InputAudioRawFrame every tenth of a second. It never waits for the caller to finish.",
+"And the answers stream back as new frames. First a guess, an InterimTranscriptionFrame: I scream. As more audio arrives, the guess improves: ice cream. Finally one TranscriptionFrame with the words that stick.",
+"Every service follows the same rules, frames in and frames out. So switching companies means changing one line. The rest of the pipeline stays exactly the same."
+]}

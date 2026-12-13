@@ -1,8 +1,21 @@
 # secrets: never commit your keys
 .env
 
+# Python / tools
 .venv/
 __pycache__/
 *.pyc
+.ipynb_checkpoints/
 .DS_Store
+
+# made while running
 *.db
+*.log
+
+# rebuilt by the scripts, not needed in the repo
+# (cached voice-over clips, and the small/WebM copies of the videos)
+assets/audio/narration/
+assets/videos/small/
+logs/
+.run/
+*_DRAFT.mp4
